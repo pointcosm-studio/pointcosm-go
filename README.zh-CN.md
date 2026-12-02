@@ -3,7 +3,7 @@
 PointCosm 客户 API 的官方 Go SDK。[English](README.md)
 
 - 需要 Go 1.22 或更高版本。只用标准库，没有第三方依赖。
-- 五个命名空间覆盖全部 37 个客户接口：`Train`、`Storage`、`Webhooks`、`Billing`，以及预览阶段的
+- 五个命名空间覆盖全部 35 个客户接口：`Train`、`Storage`、`Webhooks`、`Billing`，以及预览阶段的
   `LiveCosm`。
 - 可并发使用。每个调用都接收 `context.Context`。
 
@@ -55,10 +55,10 @@ client, err := pointcosm.New(accessToken, pointcosm.Options{BaseURL: "https://ap
 
 | 命名空间 | 方法 |
 |---|---|
-| `client.Train` | `ListProducts`、`GetProduct`、`CreateTask`、`ListTasks`、`GetTask`、`GetTaskFinalization`、`CancelTask`、`DeleteTask`、`ListArtifacts`、`CreateArtifactDownloadURL` |
+| `client.Train` | `ListProducts`、`GetProduct`、`CreateTask`、`ListTasks`、`GetTask`、`CancelTask`、`DeleteTask`、`ListArtifacts`、`CreateArtifactDownloadURL` |
 | `client.Storage` | `CreateAsset`、`ListAssets`、`CreateAssetCredentials`、`CompleteAssetUpload`、`GetAsset`、`ListAssetFiles`、`CheckAssetAdmission`、`DeleteAsset` |
 | `client.Webhooks` | `GetConfiguration`、`UpdateConfiguration`、`DisableConfiguration`、`RotateSecret` |
-| `client.Billing` | `GetGreenPointAccount`、`ListGreenPointLedger`、`ListGreenPointPurchaseOrders` |
+| `client.Billing` | `GetGreenPointAccount`、`ListGreenPointLedger` |
 | `client.LiveCosm`（预览） | `GetConfig`、`ListScenes`、`RegisterScene`、`RevokeScene`、`CreateRoom`、`ListRooms`、`GetRoom`、`StopRoom`、`CreateGuestLink`、`CreateHostLink`、`ListMembers`、`RemoveMember` |
 
 方法返回响应信封中解码后的 `data`。
@@ -71,7 +71,6 @@ client, err := pointcosm.New(accessToken, pointcosm.Options{BaseURL: "https://ap
 - 可为空或可省略的字段是指针；切片和 map 用 nil 表示。可选的请求字段可以用 `pointcosm.Ptr(v)`。
 - 三个枚举有独立类型（`TaskStatus`、`AssetSourceType`、`CustomerFailureCode`）。其他枚举字段是
   `string`，允许的取值写在字段注释里。
-- `PaymentOrderListItem.Adjustments` 是 `[]json.RawMessage`，按每项的 `type` 自行解码。
 - 未知的响应字段会被忽略。缺少必填字段，或封闭枚举出现未知取值时，返回 `*ContractError`。
 
 创建素材只支持直传。准入检查返回 `Admissible: false` 是正常结果，不是错误。
@@ -138,8 +137,8 @@ room, err := client.LiveCosm.CreateRoom(ctx,
 
 ## 合同
 
-固定在 `pointcosm-sdk-contracts` 提交 `aa2ca9aac8752d8e092d4fe0db6fff25c988154d`、bundle
-`0.14.1`，同样的值以 `pointcosm.Contract` 导出。类型由 `internal/gen` 生成。构建过程不会从网络
+固定在 `pointcosm-sdk-contracts` 提交 `70115a834d59e81c92c4a6e82d0a95421589d37f`、bundle
+`0.16.0`，同样的值以 `pointcosm.Contract` 导出。类型由 `internal/gen` 生成。构建过程不会从网络
 获取合同。
 
 ```sh

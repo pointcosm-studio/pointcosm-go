@@ -298,36 +298,6 @@ const (
 	CustomerFailureCodePlatformError          CustomerFailureCode = "platform_error"
 )
 
-type CustomerFinalizationData struct {
-	// 收尾方式：agent_handoff 表示任务已下发执行、由执行端交接结果；not_started 表示收尾还没开始。
-	// One of: agent_handoff, not_started.
-	Mode string `json:"mode"`
-	// 收尾进行到哪一步，从等待执行端到上传、校验。交接完成不等于任务成功。
-	// One of: waiting_worker, uploading, verifying, finished, interrupted, not_supported.
-	Stage string `json:"stage"`
-	// 任务当前的状态；以任务详情里的为准。
-	TaskStatus TaskStatus `json:"task_status"`
-	// 平台确认收到交接后才是 true；收到交接不等于任务成功。
-	HandoffAccepted bool `json:"handoff_accepted"`
-	// 输出文件的交付状态和数量；这里不代表可以下载。
-	OutputFiles OutputFilesView `json:"output_files"`
-	// 执行摘要的状态，以及系统日志归档是否完整。
-	SystemLogs SystemLogsView `json:"system_logs"`
-	// agent_handoff 方式下，输出文件还在等待、上传或收尾时为 true；not_started 方式下固定是 false。
-	FilesPending bool `json:"files_pending"`
-	// 收尾状态最近一次更新的时间，不是这次查询的时间。
-	UpdatedAt time.Time `json:"updated_at"`
-}
-
-type DiscountMoney struct {
-	// 货币代码，三位大写字母。
-	Currency string `json:"currency"`
-	// 最小单位换算成主单位要移几位小数（0–9）；例如 2 表示 100 分等于 1 元。
-	CurrencyExponent int64 `json:"currency_exponent"`
-	// 折扣金额，用货币的最小单位表示；可能是 0，例如升级抵扣取整后为 0。
-	AmountMinor int64 `json:"amount_minor"`
-}
-
 type GreenPointCustomerLedgerEntryOut struct {
 	// 资源的 UUID 唯一标识。
 	ID string `json:"id"`
@@ -368,17 +338,6 @@ type GreenPointCustomerLedgerPage struct {
 	Limit int64 `json:"limit"`
 }
 
-// 客户订单公开的版本化绿点履约快照。
-type GreenPointFulfillmentParameters struct {
-	// 这笔订单购买的绿点数量，下单时记录。
-	PaidGreenPoints int64 `json:"paid_green_points"`
-	// 这笔订单赠送的绿点数量，下单时记录。
-	PromotionalGreenPoints int64 `json:"promotional_green_points"`
-	// 这组参数的格式版本，目前是 train-v1。
-	// Always train-v1.
-	SchemaVersion string `json:"schema_version"`
-}
-
 type InputComposition struct {
 	// 为 true 时，所有文件都要直接放在最外层，不能放进子文件夹。
 	RootFilesOnly bool `json:"root_files_only"`
@@ -409,93 +368,6 @@ type LocalizedMessage struct {
 	Locale string `json:"locale"`
 	// 可以直接展示给用户的错误文字。
 	Message string `json:"message"`
-}
-
-type Money struct {
-	// 货币代码，三位大写字母。
-	Currency string `json:"currency"`
-	// 最小单位换算成主单位要移几位小数（0–9）；例如 2 表示 100 分等于 1 元。
-	CurrencyExponent int64 `json:"currency_exponent"`
-	// 金额，用货币的最小单位表示，例如人民币的分。
-	AmountMinor int64 `json:"amount_minor"`
-}
-
-type OutputFilesView struct {
-	// 输出文件的交付状态。文件齐全并且任务已经结束后才算就绪，任务失败或被取消时也一样。
-	// One of: pending, uploading, server_finalizing, ready, failed, timed_out, revoked, not_supported.
-	State string `json:"state"`
-	// 文件交付失败、超时或被撤回时的原因代码；其他情况为空。
-	// One of: invalid_file, upload_failed, delivery_timed_out, authorization_revoked, protocol_error, delivery_unavailable.
-	ReasonCode *string `json:"reason_code"`
-	// 输出文件的总数；还不知道时为空，不会交付文件时为 0。
-	FileCount *int64 `json:"file_count"`
-}
-
-type PaymentOrderListData struct {
-	// 这一页的订单，新的排在前面。
-	Items []PaymentOrderListItem `json:"items"`
-	// 取下一页时传入的游标（UUID）；没有更多订单时为空。
-	NextCursor *string `json:"next_cursor"`
-}
-
-type PaymentOrderListItem struct {
-	// 订单的 UUID，可以用它查订单详情。
-	CommerceOrderID string `json:"commerce_order_id"`
-	// 订单号，用于展示和查询。
-	OrderNo string `json:"order_no"`
-	// 订单状态：open（待支付）、committed（已成交）、canceled（已取消）或 expired（已过期）。
-	// One of: open, committed, canceled, expired.
-	CommercialStatus string `json:"commercial_status"`
-	// 收款状态，能看出是否需要用户操作、钱有没有到账。
-	// One of: unpaid, requires_action, processing, paid.
-	CollectionStatus string `json:"collection_status"`
-	// 购买的内容发放到哪一步了，包括已发放、被拒绝或转人工处理。
-	// One of: not_requested, pending, applied, rejected, manual_review.
-	FulfillmentStatus string `json:"fulfillment_status"`
-	// 这笔订单有没有发现异常收款。
-	// One of: none, detected.
-	ExceptionCollectionStatus string `json:"exception_collection_status"`
-	// 退款状态：没有申请、处理中、已全额退款或需要人工处理。
-	// One of: not_requested, pending, fully_refunded, manual_review.
-	RefundStatus string `json:"refund_status"`
-	// 订单最终要付的金额，已算上优惠和抵扣。
-	Money Money `json:"money"`
-	// 优惠和抵扣之前的原价；没有时为空。
-	SubtotalMoney *Money `json:"subtotal_money"`
-	// 订单用到的优惠或抵扣，例如优惠码折扣、订阅升级抵扣。
-	Adjustments []json.RawMessage `json:"adjustments"`
-	// 购买内容的发放状态，以及下单时记录的数量和参数。
-	Fulfillment ProductFulfillmentProjection `json:"fulfillment"`
-	// 订单还没支付的话，到这个时间就过期。
-	ExpiresAt time.Time `json:"expires_at"`
-	// 订单创建时间。
-	CreatedAt time.Time `json:"created_at"`
-	// 订单成交时间；还没成交时为空。
-	CommittedAt *time.Time `json:"committed_at"`
-	// 订单取消时间；没有取消时为空。
-	CanceledAt *time.Time `json:"canceled_at"`
-	// 订单过期的时间；没有过期时为空。
-	ExpiredAt *time.Time `json:"expired_at"`
-	// 购买内容发放完成的时间；还没完成时为空。
-	FulfilledAt *time.Time `json:"fulfilled_at"`
-	// 退款完成的时间；没有退款或还没完成时为空。
-	RefundedAt *time.Time `json:"refunded_at"`
-}
-
-type ProductFulfillmentProjection struct {
-	// 发放记录的 UUID，和订单 UUID 不是同一个。
-	ProductFulfillmentID string `json:"product_fulfillment_id"`
-	// 发放事件的 UUID；没有时为空。
-	FulfillmentEventID *string `json:"fulfillment_event_id"`
-	// 购买内容的发放状态：等待中、已发放、被拒绝或人工处理中。
-	// One of: not_requested, pending, applied, rejected, manual_review.
-	Status string `json:"status"`
-	// 下单时记录的购买数量，1 到 100。
-	Quantity int64 `json:"quantity"`
-	// 发放方给出的原因代码；没有时为空。
-	ProviderReasonCode *string `json:"provider_reason_code"`
-	// 下单时固定下来的绿点发放参数；其他类别的商品为空。
-	Parameters *GreenPointFulfillmentParameters `json:"parameters"`
 }
 
 // Current effective price projection, or an explicit unavailable result.
@@ -559,21 +431,6 @@ type ProductUploadInputLimit struct {
 	AllowedExtensions []string `json:"allowed_extensions"`
 }
 
-type PromotionCodeAdjustment struct {
-	// 类型；PROMOTION_CODE 表示优惠码折扣。
-	// Always PROMOTION_CODE.
-	Type string `json:"type"`
-	// 折扣方式：percent_off 按比例，amount_off 减固定金额；目前优惠码都是 percent_off。
-	// One of: amount_off, percent_off.
-	DiscountType string `json:"discount_type"`
-	// 折扣比例，单位是万分之一（1–9999，100 表示 1%）；减固定金额时为空。
-	DiscountBasisPoints *int64 `json:"discount_basis_points"`
-	// 这个优惠码减掉的金额。
-	Money DiscountMoney `json:"money"`
-	// 打了码的优惠码，只露出末尾几位，用于展示；不会返回完整的优惠码。
-	CodeDisplayMask string `json:"code_display_mask"`
-}
-
 type PublicGreenPointAccountOut struct {
 	// 可用绿点。
 	AvailablePoints int64 `json:"available_points"`
@@ -625,43 +482,6 @@ type PublicProductOut struct {
 	GreenPointPrices map[string]ProductGreenPointPriceOut `json:"green_point_prices"`
 	// 产品的展示顺序；注意产品列表接口是按 code、再按 UUID 排序的。
 	SortOrder int64 `json:"sort_order"`
-}
-
-type SafeTransferProgress struct {
-	// 传输方向：下载任务输入，还是上传任务输出。
-	// One of: input, output.
-	Direction string `json:"direction"`
-	// 传的是任务输入还是任务输出。
-	// One of: task_input, task_output.
-	Purpose string `json:"purpose"`
-	// 资源当前状态。
-	// One of: active, completed, failed.
-	Status string `json:"status"`
-	// 第几次尝试，从 1 开始，最多 32。
-	Attempt int64 `json:"attempt"`
-	// 资源开始处理的时间。
-	StartedAt time.Time `json:"started_at"`
-	// 开始时间是怎么来的：传输事件里带的，或者没有时用服务端收到的时间。
-	// One of: exact, receipt_fallback.
-	StartedAtQuality string `json:"started_at_quality"`
-	// 这次尝试最近一次更新的时间。
-	LastUpdatedAt time.Time `json:"last_updated_at"`
-	// 最近更新时间是怎么来的：传输事件里带的，或者没有时用服务端收到的时间。
-	// One of: exact, receipt_fallback.
-	LastUpdatedAtQuality string `json:"last_updated_at_quality"`
-	// 资源结束处理的时间。
-	FinishedAt *time.Time `json:"finished_at"`
-	// 结束时间是怎么来的：传输事件里带的，或者没有时用服务端收到的时间；还没结束时为空。
-	// One of: exact, receipt_fallback.
-	FinishedAtQuality *string `json:"finished_at_quality"`
-	// 这次尝试已经传了多少字节；没上报时为空。
-	CompletedBytes *int64 `json:"completed_bytes"`
-	// 这次尝试一共要传多少字节；不知道时为空。
-	TotalBytes *int64 `json:"total_bytes"`
-	// 这次尝试已经传了多少个文件；没上报时为空。
-	CompletedObjects *int64 `json:"completed_objects"`
-	// 这次尝试一共要传多少个文件；不知道时为空。
-	TotalObjects *int64 `json:"total_objects"`
 }
 
 type StorageCredentialsOut struct {
@@ -852,31 +672,6 @@ type StreamSessionPage struct {
 	Limit int64 `json:"limit"`
 }
 
-type SubscriptionUpgradeAdjustment struct {
-	// 类型；SUBSCRIPTION_UPGRADE_CREDIT 表示订阅升级抵扣。
-	// Always SUBSCRIPTION_UPGRADE_CREDIT.
-	Type string `json:"type"`
-	// 升级订阅时抵掉的金额；取整后可能是 0。
-	Money DiscountMoney `json:"money"`
-	// 用来计算抵扣的原订阅 UUID。
-	SourceSubscriptionID string `json:"source_subscription_id"`
-}
-
-type SystemLogsView struct {
-	// 执行摘要的校验状态，和日志归档无关。
-	// One of: pending, confirmed, invalid, unavailable, not_supported.
-	Summary string `json:"summary"`
-	// 系统日志归档的校验结果，不含摘要和控制文件。
-	// One of: pending, complete, partial, unavailable, not_supported.
-	Completeness string `json:"completeness"`
-	// 归档里应该有多少个日志文件；归档没法校验时为空。
-	ExpectedCount *int64 `json:"expected_count"`
-	// 其中校验通过的数量；没有校验结果时为空。
-	VerifiedCount *int64 `json:"verified_count"`
-	// 其中校验没通过的数量；没有校验结果时为空。
-	FailedCount *int64 `json:"failed_count"`
-}
-
 type TaskAssetProjection struct {
 	// Task 实际使用的首次训练 Asset UUID。
 	ID string `json:"id"`
@@ -936,7 +731,7 @@ type TaskDetailOut struct {
 	CreatedAt time.Time `json:"created_at"`
 	// Task 创建事务中按锁定 Asset 实际计量冻结并预占的绿点 charge。
 	GreenPointCharge *TaskGreenPointChargeOut `json:"green_point_charge"`
-	// 整个 Task 的客户安全七阶段进度投影，不是 Pipeline Execution 阶段事实。
+	// 任务进度：当前阶段、百分比与预计剩余时间。
 	Progress TaskProgress `json:"progress"`
 	// Task 创建时绑定的产品投影。
 	Product *TaskProductProjection `json:"product"`
@@ -1034,7 +829,7 @@ type TaskListItem struct {
 	CreatedAt time.Time `json:"created_at"`
 	// Task 创建事务中按锁定 Asset 实际计量冻结并预占的绿点 charge。
 	GreenPointCharge *TaskGreenPointChargeOut `json:"green_point_charge"`
-	// 整个 Task 的客户安全七阶段进度投影，不是 Pipeline Execution 阶段事实。
+	// 任务进度：当前阶段、百分比与预计剩余时间。
 	Progress TaskProgress `json:"progress"`
 	// Task 创建时绑定的产品投影。
 	Product *TaskProductProjection `json:"product"`
@@ -1059,30 +854,6 @@ type TaskListOut struct {
 	Offset int64 `json:"offset"`
 	// 本次请求允许返回的最大记录数。
 	Limit int64 `json:"limit"`
-}
-
-type TaskMilestoneTiming struct {
-	// 这条记录对应的阶段。
-	// One of: preparing, downloading_input, organizing_media, building_training_data, training_model, uploading_output, finalizing.
-	Milestone string `json:"milestone"`
-	// 这个阶段是七个阶段里的第几个，1 到 7。
-	MilestoneOrdinal int64 `json:"milestone_ordinal"`
-	// 阶段状态：还没开始、进行中、已完成或被中断；被中断的阶段也可能有结束时间。
-	// One of: pending, active, completed, interrupted.
-	LifecycleStatus string `json:"lifecycle_status"`
-	// 开始和结束时间有几个：都没有、只有一个，或都有。
-	// One of: unavailable, partial, complete.
-	TimingCompleteness string `json:"timing_completeness"`
-	// 资源开始处理的时间。
-	StartedAt *time.Time `json:"started_at"`
-	// 资源结束处理的时间。
-	FinishedAt *time.Time `json:"finished_at"`
-	// 开始时间是怎么来的：事件发生的准确时间、服务端收到的时间、服务端自己记录的时间，或没有。
-	// One of: unavailable, exact, receipt_fallback, server_authoritative.
-	StartTimeQuality string `json:"start_time_quality"`
-	// 结束时间是怎么来的：事件发生的准确时间、服务端收到的时间、服务端自己记录的时间，或没有。
-	// One of: unavailable, exact, receipt_fallback, server_authoritative.
-	FinishTimeQuality string `json:"finish_time_quality"`
 }
 
 type TaskOut struct {
@@ -1113,7 +884,7 @@ type TaskOut struct {
 	CreatedAt time.Time `json:"created_at"`
 	// Task 创建事务中按锁定 Asset 实际计量冻结并预占的绿点 charge。
 	GreenPointCharge *TaskGreenPointChargeOut `json:"green_point_charge"`
-	// 整个 Task 的客户安全七阶段进度投影，不是 Pipeline Execution 阶段事实。
+	// 任务进度：当前阶段、百分比与预计剩余时间。
 	Progress TaskProgress `json:"progress"`
 }
 
@@ -1139,30 +910,19 @@ type TaskProductProjection struct {
 	Name string `json:"name"`
 }
 
+// 任务进度：当前阶段、等待原因、预处理情况、百分比与预计剩余时间。
 type TaskProgress struct {
 	// 任务现在所处的阶段；失败或已取消的任务停在最后到达的阶段。
 	// One of: preparing, downloading_input, organizing_media, building_training_data, training_model, uploading_output, finalizing.
 	CurrentMilestone string `json:"current_milestone"`
-	// 当前阶段是七个阶段里的第几个，1 到 7。
-	MilestoneOrdinal int64 `json:"milestone_ordinal"`
-	// 特别的进度提示，例如正在同步结果；normal 表示没有特别提示，不代表已确认运行正常。
-	// One of: normal, syncing_runtime_result, update_delayed, unmapped.
-	ActivityStatus string `json:"activity_status"`
-	// 运行数据是不是最近更新的；数据旧了不代表任务卡住或失败。
-	// One of: unavailable, fresh, stale, not_applicable.
-	ObservationStatus string `json:"observation_status"`
-	// 最近一次收到运行数据的时间；没有时为空。
-	LastObservedAt *time.Time `json:"last_observed_at"`
-	// 到最近一次收到运行数据时，任务已经运行了多少秒；没有时为空。这不是实时计时。
-	ObservedElapsedSeconds *int64 `json:"observed_elapsed_seconds"`
-	// 最近的输入或输出传输进度；没有时为空。
-	Transfer *SafeTransferProgress `json:"transfer"`
 	// 预处理情况：有没有数据，以及可用训练数据的质量档位。
 	Preprocess TaskPreprocessProgress `json:"preprocess"`
-	// 七个阶段各自的时间和状态，还没到的阶段也会列出。
-	Milestones []TaskMilestoneTiming `json:"milestones"`
-	// status 为 queued/dispatching 时返回当前等待原因，其余状态为 null。
+	// 排队、等待算力等任务开始前的等待原因；任务开始后为空。
 	Waiting *TaskProgressWaiting `json:"waiting"`
+	// 任务大约完成了百分之几，0 到 100 的整数。按预估时间推算，仅供参考；估不出来时为空。运行中最多到 99，成功后为 100。
+	Percent *int64 `json:"percent"`
+	// 预计还要多少秒。估不出来，或已经超过预估时间时为空；成功后为 0。
+	EstimatedRemainingSeconds *int64 `json:"estimated_remaining_seconds"`
 }
 
 // Worker 开始前的等待原因；不含厂商、区域、规格、Attempt、节点或 OSS 信息。

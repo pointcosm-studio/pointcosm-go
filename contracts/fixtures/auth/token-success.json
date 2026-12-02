@@ -1,0 +1,7 @@
+{
+  "access_token": "SENTINEL_ACCESS_TOKEN_DO_NOT_LOG",
+  "token_type": "Bearer",
+  "expires_in": 3600,
+  "scope": "catalog storage task artifact"
+}
+

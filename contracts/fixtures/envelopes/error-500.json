@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "internal_error",
+    "message": "An unexpected error occurred.",
+    "details": null
+  }
+}
+

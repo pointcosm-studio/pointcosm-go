@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "forbidden",
+    "message": "Forbidden",
+    "details": null
+  }
+}
+

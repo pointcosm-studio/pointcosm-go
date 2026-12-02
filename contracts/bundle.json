@@ -1,0 +1,96 @@
+{
+  "artifacts": {
+    "CHANGELOG.md": {
+      "sha256": "cc019f72e85911980b0acff4cc1ec3ecb31ac3e0927b18d8e88e3ddd0943dddb",
+      "size": 23834
+    },
+    "contracts/auth/manifest.json": {
+      "sha256": "c7139e356e3afafe4f5a80c1968e6132fc2f002f42477e10a301ed287829c3bb",
+      "size": 637
+    },
+    "contracts/auth/openapi.json": {
+      "sha256": "ff17917c6ccab2fcf1cb6c2ee0392c2efea6dfca567d084a6434836c36c489cf",
+      "size": 8947
+    },
+    "contracts/auth/provenance.json": {
+      "sha256": "65467d79a10194303e416b35255db050ed935a670383a6c091f2f24547298515",
+      "size": 637
+    },
+    "contracts/customer/manifest.json": {
+      "sha256": "b5123a33cce97319482412bacbfe1f7f58e644893f78e39665044699a50d9940",
+      "size": 17833
+    },
+    "contracts/customer/openapi.json": {
+      "sha256": "5db91d0b1a7ac4dc6eafe2df6b79fba31607bc54e108221987ea3bc0c3c66c4c",
+      "size": 206695
+    },
+    "contracts/customer/provenance.json": {
+      "sha256": "2f30b2f1b21ef0107f674cae9600a42983d7d7c0542df390b0dd3ef8b27fb07f",
+      "size": 16633
+    },
+    "docs/sdk-behavior-contract.md": {
+      "sha256": "8a285f23d03b5eed653dbaebb0c578a8048baac4e9f1aec10685d08161f89384",
+      "size": 14439
+    },
+    "fixtures/README.md": {
+      "sha256": "403fad4217a7339e39856dad2c8075cab14feb49da6d429e060e7d3018d0ff0f",
+      "size": 814
+    },
+    "fixtures/auth/token-error.json": {
+      "sha256": "856dcc4367a289dcf22b5658a6fc577cbc55d40b208cdf4e656c3fa73faf3424",
+      "size": 89
+    },
+    "fixtures/auth/token-success.json": {
+      "sha256": "ef939fc5a3a370fadc7db4a68bb8908316fbc34f1a57a4f4b82d222dfad4d37b",
+      "size": 150
+    },
+    "fixtures/customer/display-labels.json": {
+      "sha256": "c79228f9306b0985ad85fdfb4dbcab233e1c856deb9e01685abbc19d3e1ba8d3",
+      "size": 556
+    },
+    "fixtures/envelopes/error-401.json": {
+      "sha256": "ab6105d95e46a9776194c4712f4b73a8fea224d645e8e273e8ac136bc9edaf9a",
+      "size": 163
+    },
+    "fixtures/envelopes/error-403.json": {
+      "sha256": "d247949255a25a3e452e5e1eed27b85e354a0da0a499cf3aa02f58ceec16a8d9",
+      "size": 131
+    },
+    "fixtures/envelopes/error-422.json": {
+      "sha256": "697c257e272a74a2c22d86ffb4f5a9819e10e888910f3deea8c44c40fff267e3",
+      "size": 181
+    },
+    "fixtures/envelopes/error-500.json": {
+      "sha256": "5e9a5d942b9f2a32abffb27074abac1464ff2910b5c068936cc4bd4fdae50bdf",
+      "size": 156
+    },
+    "fixtures/envelopes/success.json": {
+      "sha256": "661e2a4f1c153fd58d3005ea6db28a9316352fdfc9d5e08a9e13d8abf8df8013",
+      "size": 123
+    },
+    "schemas/sdk-operation-manifest.schema.json": {
+      "sha256": "63c58c36a83e7504b9a000ea9e7d7c09c27ae1c38693a92be39169d51792b343",
+      "size": 2445
+    },
+    "schemas/sensitive-fields.schema.json": {
+      "sha256": "a14145f9e8001ae1d380d181d92722665b18701053807a7df19ca99de859a702",
+      "size": 1179
+    },
+    "sensitive-fields.json": {
+      "sha256": "17ab945b6a9f96cd807276941936169a9c732ffe1e6d1ba75a81e36485f7de48",
+      "size": 2480
+    }
+  },
+  "bundle_version": 1,
+  "contracts": {
+    "auth": {
+      "operation_count": 1,
+      "sha256": "ff17917c6ccab2fcf1cb6c2ee0392c2efea6dfca567d084a6434836c36c489cf"
+    },
+    "customer": {
+      "operation_count": 37,
+      "sha256": "5db91d0b1a7ac4dc6eafe2df6b79fba31607bc54e108221987ea3bc0c3c66c4c"
+    }
+  },
+  "release_version": "0.14.1"
+}

@@ -1,0 +1,21 @@
+{
+  "bundle": {
+    "release": "0.14.1",
+    "sha256": "d700943209a9e4646524179456199a244438cca40a6820a347b7f4bd81ebb316"
+  },
+  "contracts": {
+    "auth": {
+      "sha256": "ff17917c6ccab2fcf1cb6c2ee0392c2efea6dfca567d084a6434836c36c489cf"
+    },
+    "customer": {
+      "sha256": "5db91d0b1a7ac4dc6eafe2df6b79fba31607bc54e108221987ea3bc0c3c66c4c"
+    }
+  },
+  "source": {
+    "repository": "pointcosm-studio/pointcosm-sdk-contracts",
+    "revision": "aa2ca9aac8752d8e092d4fe0db6fff25c988154d",
+    "working_tree": {
+      "dirty": false
+    }
+  }
+}

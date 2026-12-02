@@ -1,0 +1,23 @@
+{
+  "contract_role": "auth",
+  "contract_sha256": "ff17917c6ccab2fcf1cb6c2ee0392c2efea6dfca567d084a6434836c36c489cf",
+  "manifest_version": 1,
+  "operation_count": 1,
+  "operations": [
+    {
+      "http_method": "POST",
+      "namespace": "auth",
+      "operation": "issue",
+      "operation_id": "issueToken",
+      "path": "/api/oauth/token",
+      "request_schema": "Body_issueToken",
+      "resource": "tokens",
+      "response_schema": "OAuthTokenResponse",
+      "retry": "never",
+      "sdk_identity": "auth.tokens.issue",
+      "sensitive_request": true,
+      "sensitive_response": true,
+      "stability": "stable"
+    }
+  ]
+}

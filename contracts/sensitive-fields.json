@@ -1,0 +1,81 @@
+{
+  "registry_version": 1,
+  "rules": [
+    {
+      "contract_role": "auth",
+      "schema": "Body_issueToken",
+      "fields": ["client_id", "client_secret"],
+      "handling": "secret",
+      "reason": "Machine credential material must never enter logs, errors, repr, or persistent token caches."
+    },
+    {
+      "contract_role": "auth",
+      "schema": "OAuthTokenResponse",
+      "fields": ["access_token", "refresh_token"],
+      "handling": "secret",
+      "reason": "Bearer and refresh tokens authorize API access."
+    },
+    {
+      "contract_role": "customer",
+      "schema": "ArtifactDownloadOut",
+      "fields": ["url"],
+      "handling": "secret",
+      "reason": "The signed artifact URL grants temporary download access."
+    },
+    {
+      "contract_role": "customer",
+      "schema": "StorageCredentialsOut",
+      "fields": [
+        "endpoint",
+        "upload_prefix",
+        "access_key_id",
+        "access_key_secret",
+        "security_token"
+      ],
+      "handling": "secret",
+      "reason": "Temporary storage credentials and their target must not be exposed."
+    },
+    {
+      "contract_role": "customer",
+      "schema": "WebhookMutationOut",
+      "fields": ["secret"],
+      "handling": "secret",
+      "reason": "Webhook signing secrets can be returned once during configuration."
+    },
+    {
+      "contract_role": "customer",
+      "schema": "WebhookSecretRotationOut",
+      "fields": ["secret"],
+      "handling": "secret",
+      "reason": "Rotated Webhook signing secrets can be returned once."
+    },
+    {
+      "contract_role": "customer",
+      "schema": "WebhookConfigurationOut",
+      "fields": ["url"],
+      "handling": "confidential",
+      "reason": "Webhook destinations may identify private customer infrastructure."
+    },
+    {
+      "contract_role": "customer",
+      "schema": "StreamGuestLinkIn",
+      "fields": ["password"],
+      "handling": "secret",
+      "reason": "The guest password admits viewers to a paid LiveCosm room."
+    },
+    {
+      "contract_role": "customer",
+      "schema": "StreamGuestLinkOut",
+      "fields": ["password"],
+      "handling": "secret",
+      "reason": "The guest password is returned once and admits viewers to a paid LiveCosm room."
+    },
+    {
+      "contract_role": "customer",
+      "schema": "StreamLinkOut",
+      "fields": ["link"],
+      "handling": "secret",
+      "reason": "The host link is returned once and grants host control of a LiveCosm room."
+    }
+  ]
+}

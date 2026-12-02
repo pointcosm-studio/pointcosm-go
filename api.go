@@ -69,10 +69,6 @@ func (a *TrainAPI) GetTask(ctx context.Context, taskID string) (*TaskDetailOut, 
 	return call[TaskDetailOut](ctx, a.t, "train_tasks_retrieve", request{path: map[string]string{"id": taskID}})
 }
 
-func (a *TrainAPI) GetTaskFinalization(ctx context.Context, taskID string) (*CustomerFinalizationData, error) {
-	return call[CustomerFinalizationData](ctx, a.t, "train_tasks_finalization_get", request{path: map[string]string{"id": taskID}})
-}
-
 // CancelTask cancels a task that has not started training. It is never retried automatically.
 func (a *TrainAPI) CancelTask(ctx context.Context, taskID string) (*TaskCancelOut, error) {
 	return call[TaskCancelOut](ctx, a.t, "train_tasks_cancel", request{path: map[string]string{"id": taskID}})
@@ -156,7 +152,7 @@ func (a *WebhooksAPI) RotateSecret(ctx context.Context) (*WebhookSecretRotationO
 	return call[WebhookSecretRotationOut](ctx, a.t, "webhooks_secret_rotate", request{})
 }
 
-// BillingAPI covers the green-point account, ledger and purchase orders (read-only).
+// BillingAPI covers the green-point account, and ledger (read-only).
 type BillingAPI struct{ t *transport }
 
 func (a *BillingAPI) GetGreenPointAccount(ctx context.Context) (*PublicGreenPointAccountOut, error) {
@@ -165,18 +161,6 @@ func (a *BillingAPI) GetGreenPointAccount(ctx context.Context) (*PublicGreenPoin
 
 func (a *BillingAPI) ListGreenPointLedger(ctx context.Context, page PageParams) (*GreenPointCustomerLedgerPage, error) {
 	return call[GreenPointCustomerLedgerPage](ctx, a.t, "billing_green_points_ledger_list", request{query: page.query()})
-}
-
-// ListPurchaseOrdersParams pages purchase orders by cursor. Zero values use the service defaults.
-type ListPurchaseOrdersParams struct {
-	Limit int
-	// Cursor is the next cursor of the previous page.
-	Cursor string
-}
-
-func (a *BillingAPI) ListGreenPointPurchaseOrders(ctx context.Context, params ListPurchaseOrdersParams) (*PaymentOrderListData, error) {
-	query := setIf(PageParams{Limit: params.Limit}.query(), "cursor", params.Cursor)
-	return call[PaymentOrderListData](ctx, a.t, "billing_green_point_purchase_orders_list", request{query: query})
 }
 
 // LiveCosmAPI covers LiveCosm scenes and rooms.

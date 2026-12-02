@@ -51,7 +51,7 @@ type Client struct {
 	Storage *StorageAPI
 	// Webhooks covers the webhook configuration and signing-secret rotation.
 	Webhooks *WebhooksAPI
-	// Billing covers the green-point account, ledger and purchase orders (read-only).
+	// Billing covers the green-point account and ledger (read-only).
 	Billing *BillingAPI
 	// LiveCosm covers scenes and rooms. Preview: it may change in a minor release.
 	LiveCosm *LiveCosmAPI

@@ -128,7 +128,6 @@ func TestEveryManifestOperationIsExposedOnce(t *testing.T) {
 		},
 		func() error { _, err := client.Train.ListTasks(ctx, ListTasksParams{}); return err },
 		func() error { _, err := client.Train.GetTask(ctx, "ID"); return err },
-		func() error { _, err := client.Train.GetTaskFinalization(ctx, "ID"); return err },
 		func() error { _, err := client.Train.CancelTask(ctx, "ID"); return err },
 		func() error { return client.Train.DeleteTask(ctx, "ID") },
 		func() error { _, err := client.Train.ListArtifacts(ctx, "ID", page); return err },
@@ -153,10 +152,6 @@ func TestEveryManifestOperationIsExposedOnce(t *testing.T) {
 		func() error { _, err := client.Webhooks.RotateSecret(ctx); return err },
 		func() error { _, err := client.Billing.GetGreenPointAccount(ctx); return err },
 		func() error { _, err := client.Billing.ListGreenPointLedger(ctx, page); return err },
-		func() error {
-			_, err := client.Billing.ListGreenPointPurchaseOrders(ctx, ListPurchaseOrdersParams{})
-			return err
-		},
 		func() error { _, err := client.LiveCosm.GetConfig(ctx); return err },
 		func() error { _, err := client.LiveCosm.ListScenes(ctx, page); return err },
 		func() error {

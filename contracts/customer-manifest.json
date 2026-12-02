@@ -1,24 +1,9 @@
 {
   "contract_role": "customer",
-  "contract_sha256": "5db91d0b1a7ac4dc6eafe2df6b79fba31607bc54e108221987ea3bc0c3c66c4c",
+  "contract_sha256": "ecad24ffc4310336125fc7e3bedbd460ab8b547cae384e2af00fce0bd3a37399",
   "manifest_version": 1,
-  "operation_count": 37,
+  "operation_count": 35,
   "operations": [
-    {
-      "http_method": "GET",
-      "namespace": "billing",
-      "operation": "list",
-      "operation_id": "billing_green_point_purchase_orders_list",
-      "path": "/api/v1/payment/commerce-orders",
-      "request_schema": null,
-      "resource": "green_point_purchase_orders",
-      "response_schema": "PaymentOrderListEnvelope",
-      "retry": "safe",
-      "sdk_identity": "billing.green_point_purchase_orders.list",
-      "sensitive_request": false,
-      "sensitive_response": false,
-      "stability": "stable"
-    },
     {
       "http_method": "GET",
       "namespace": "billing",
@@ -450,21 +435,6 @@
       "response_schema": null,
       "retry": "never",
       "sdk_identity": "train.tasks.delete",
-      "sensitive_request": false,
-      "sensitive_response": false,
-      "stability": "stable"
-    },
-    {
-      "http_method": "GET",
-      "namespace": "train",
-      "operation": "finalization",
-      "operation_id": "train_tasks_finalization_get",
-      "path": "/api/v1/tasks/{id}/finalization",
-      "request_schema": null,
-      "resource": "tasks",
-      "response_schema": "CustomerFinalizationEnvelope",
-      "retry": "safe",
-      "sdk_identity": "train.tasks.finalization",
       "sensitive_request": false,
       "sensitive_response": false,
       "stability": "stable"

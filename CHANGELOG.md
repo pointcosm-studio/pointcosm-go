@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.0 - 2026-12-06
+
+- Refresh to contract bundle `0.17.0` (`pointcosm-sdk-contracts` revision
+  `bbebad947a057e5c4ee9cbfda41d4d5d4db9da7a`), with 36 operations (Train Customer API 0.14.0).
+- **Breaking:** LiveCosm scene registration is asynchronous. `StreamModelOut` gains the required
+  fields `Status` (`preparing`, `ready` or `failed`) and `FailureReason`. `LiveCosm.RegisterScene`
+  may return a scene that is still `preparing`, and only a `ready` scene can open a room.
+  Migration: after registering, read the scene from `LiveCosm.ListScenes` until `Status` is
+  `ready` before calling `LiveCosm.CreateRoom`; on `failed`, read `FailureReason`.
+- **Breaking:** `StreamModelOut.Source` no longer takes `ply:z`, `ply:-z`, `ply:y` and `ply:-y`; a
+  response carrying one of them now fails with a `ContractError`. Scenes are all in the v8 format
+  and come from `PP5`, `PP6`, `PP7` or `PP9`.
+- **Breaking:** this version requires Train Customer API 0.14.0 or later, because `status` and
+  `failure_reason` are required on scenes.
+- Add `LiveCosm.ListVisitors(ctx, roomID, page)` and the `StreamVisitorPage` and
+  `StreamVisitorOut` types: visitors who have left a room, with source, region, watch seconds and
+  visit count.
+- Add optional `StreamMemberOut.Avatar` and `StreamMemberOut.Source`.
+- The other 35 operations and all request types are unchanged.
+
 ## 0.1.0 - 2026-12-02
 
 - Initial Go SDK for the PointCosm customer API: `Train`, `Storage`, `Webhooks` and `Billing`

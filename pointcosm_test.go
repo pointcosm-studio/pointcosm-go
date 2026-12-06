@@ -169,6 +169,7 @@ func TestEveryManifestOperationIsExposedOnce(t *testing.T) {
 		func() error { _, err := client.LiveCosm.CreateGuestLink(ctx, "ID", StreamGuestLinkIn{}); return err },
 		func() error { _, err := client.LiveCosm.CreateHostLink(ctx, "ID"); return err },
 		func() error { _, err := client.LiveCosm.ListMembers(ctx, "ID"); return err },
+		func() error { _, err := client.LiveCosm.ListVisitors(ctx, "ID", PageParams{}); return err },
 		func() error { return client.LiveCosm.RemoveMember(ctx, "ID", "ID") },
 	}
 	for index, invoke := range calls {

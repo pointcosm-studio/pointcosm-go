@@ -178,6 +178,7 @@ func (a *LiveCosmAPI) ListScenes(ctx context.Context, page PageParams) (*StreamM
 
 // RegisterScene registers a training output as a scene. Take AssetID and Key from an
 // artifact whose StreamRegisterable is true, and Source from the artifact list's PipelineCode.
+// Registration is asynchronous: wait for Status "ready" before opening a room.
 func (a *LiveCosmAPI) RegisterScene(ctx context.Context, in StreamModelRegisterIn) (*StreamModelOut, error) {
 	return call[StreamModelOut](ctx, a.t, "stream_models_register", request{body: in})
 }
@@ -228,6 +229,11 @@ func (a *LiveCosmAPI) CreateHostLink(ctx context.Context, roomID string) (*Strea
 
 func (a *LiveCosmAPI) ListMembers(ctx context.Context, roomID string) (*StreamMembersOut, error) {
 	return call[StreamMembersOut](ctx, a.t, "stream_sessions_members", request{path: map[string]string{"session_id": roomID}})
+}
+
+// ListVisitors lists visitors who have left the room. People still inside are in ListMembers.
+func (a *LiveCosmAPI) ListVisitors(ctx context.Context, roomID string, page PageParams) (*StreamVisitorPage, error) {
+	return call[StreamVisitorPage](ctx, a.t, "stream_sessions_visitors", request{path: map[string]string{"session_id": roomID}, query: page.query()})
 }
 
 func (a *LiveCosmAPI) RemoveMember(ctx context.Context, roomID, memberID string) error {

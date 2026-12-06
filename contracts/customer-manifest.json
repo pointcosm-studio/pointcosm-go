@@ -1,8 +1,8 @@
 {
   "contract_role": "customer",
-  "contract_sha256": "ecad24ffc4310336125fc7e3bedbd460ab8b547cae384e2af00fce0bd3a37399",
+  "contract_sha256": "2189fafd48dad3273969916abb2fe89309b7f8cad784f38256360a0e1925439a",
   "manifest_version": 1,
-  "operation_count": 35,
+  "operation_count": 36,
   "operations": [
     {
       "http_method": "GET",
@@ -330,6 +330,21 @@
       "response_schema": "StreamSessionOut",
       "retry": "safe",
       "sdk_identity": "livecosm.rooms.stop",
+      "sensitive_request": false,
+      "sensitive_response": false,
+      "stability": "preview"
+    },
+    {
+      "http_method": "GET",
+      "namespace": "livecosm",
+      "operation": "list_visitors",
+      "operation_id": "stream_sessions_visitors",
+      "path": "/api/v1/stream-sessions/{session_id}/visitors",
+      "request_schema": null,
+      "resource": "rooms",
+      "response_schema": "StreamVisitorPage",
+      "retry": "safe",
+      "sdk_identity": "livecosm.rooms.list_visitors",
       "sensitive_request": false,
       "sensitive_response": false,
       "stability": "preview"

@@ -561,6 +561,11 @@ type StreamMemberOut struct {
 	Controlling bool `json:"controlling"`
 	// 成员进入房间的时间。
 	JoinedAt time.Time `json:"joined_at"`
+	// 访客的微信头像链接；不是微信登录进来的为空。
+	Avatar *string `json:"avatar"`
+	// 访客怎么进来的：wechat 微信登录，browser 浏览器，seat 认不出是谁，other 其他方式；房主或暂时无法判断时为空。
+	// One of: wechat, browser, seat, other.
+	Source *string `json:"source"`
 }
 
 type StreamMembersOut struct {
@@ -577,15 +582,20 @@ type StreamModelOut struct {
 	AssetID string `json:"asset_id"`
 	// 场景文件在素材里的路径。
 	Key string `json:"key"`
-	// 场景文件格式。
+	// 场景文件格式，目前都是 v8。
 	Format string `json:"format"`
 	// 场景是哪条管线生成的。
-	// One of: PP5, PP6, PP7, PP9, ply:z, ply:-z, ply:y, ply:-y.
+	// One of: PP5, PP6, PP7, PP9.
 	Source string `json:"source"`
 	// 场景的名字；没起名时为空。
 	Name *string `json:"name"`
 	// 场景登记时间。
 	RegisteredAt time.Time `json:"registered_at"`
+	// 场景状态：preparing（准备中）、ready（可用）或 failed（准备失败）；只有 ready 的场景可以开房。
+	// One of: preparing, ready, failed.
+	Status string `json:"status"`
+	// 准备失败的原因，按请求语言给出的一句话；其余状态为空。
+	FailureReason *string `json:"failure_reason"`
 }
 
 type StreamModelPage struct {
@@ -669,6 +679,47 @@ type StreamSessionPage struct {
 	// 跳过了多少条。
 	Offset int64 `json:"offset"`
 	// 这一页最多返回多少条。
+	Limit int64 `json:"limit"`
+}
+
+type StreamVisitorOut struct {
+	// 访客 ID；同一个人在这一场里不变，换一场会变。
+	VisitorID string `json:"visitor_id"`
+	// 访客怎么进来的：wechat 微信登录，browser 浏览器，seat 认不出是谁，unknown 没有记录（多为早期房间），other 其他方式。
+	// One of: wechat, browser, seat, unknown, other.
+	Source string `json:"source"`
+	// 访客的昵称；为空时可以按进入先后显示成“游客1”“游客2”。
+	Name *string `json:"name"`
+	// 访客的微信头像链接；不是微信登录进来的为空。
+	Avatar *string `json:"avatar"`
+	// 访客所在国家或地区；认不出时为空。
+	Country *string `json:"country"`
+	// 访客所在省份或州；认不出时为空。
+	Province *string `json:"province"`
+	// 访客所在城市；认不出时为空。
+	City *string `json:"city"`
+	// 第一次进入房间的时间。
+	FirstSeenAt time.Time `json:"first_seen_at"`
+	// 最后一次离开房间的时间。
+	LastSeenAt time.Time `json:"last_seen_at"`
+	// 一共看了多少秒；同时开着多个页面只算一次，操控画面的时间不算。
+	WatchSeconds int64 `json:"watch_seconds"`
+	// 进出房间的次数。
+	Visits int64 `json:"visits"`
+}
+
+type StreamVisitorPage struct {
+	// 在计费期间看过这个房间的访客人数（不含房主）。
+	VisitorCount int64 `json:"visitor_count"`
+	// 所有访客的观看秒数加起来。
+	TotalWatchSeconds int64 `json:"total_watch_seconds"`
+	// 访客，按第一次进入的先后排列。
+	Items []StreamVisitorOut `json:"items"`
+	// 访客总数。
+	Total int64 `json:"total"`
+	// 本页从第几位访客开始。
+	Offset int64 `json:"offset"`
+	// 本页最多返回多少位访客。
 	Limit int64 `json:"limit"`
 }
 

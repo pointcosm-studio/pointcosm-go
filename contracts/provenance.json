@@ -1,19 +1,19 @@
 {
   "bundle": {
-    "release": "0.16.0",
-    "sha256": "18b7943bc057ec2cf962608158e5417f768554b68ba723faf6e993f386487f95"
+    "release": "0.17.0",
+    "sha256": "98c6b7352ed98d236d0e3d85a15aaef7600ca8a540b9e7234dbc6453db350dfa"
   },
   "contracts": {
     "auth": {
       "sha256": "ff17917c6ccab2fcf1cb6c2ee0392c2efea6dfca567d084a6434836c36c489cf"
     },
     "customer": {
-      "sha256": "ecad24ffc4310336125fc7e3bedbd460ab8b547cae384e2af00fce0bd3a37399"
+      "sha256": "2189fafd48dad3273969916abb2fe89309b7f8cad784f38256360a0e1925439a"
     }
   },
   "source": {
     "repository": "pointcosm-studio/pointcosm-sdk-contracts",
-    "revision": "70115a834d59e81c92c4a6e82d0a95421589d37f",
+    "revision": "bbebad947a057e5c4ee9cbfda41d4d5d4db9da7a",
     "working_tree": {
       "dirty": false
     }

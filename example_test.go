@@ -56,33 +56,25 @@ func ExampleAPIError() {
 }
 
 func ExampleLiveCosmAPI_CreateRoom() {
-	client, _ := pointcosm.New(os.Getenv("POINTCOSM_TOKEN"), pointcosm.Options{BaseURL: "https://api.pointcosm.cn"})
+	client, _ := pointcosm.New(os.Getenv("POINTCOSM_TOKEN"), pointcosm.Options{BaseURL: "https://api.pointcosm.ai"})
 	ctx := context.Background()
 
-	artifacts, err := client.Train.ListArtifacts(ctx, os.Getenv("TASK_ID"), pointcosm.PageParams{})
+	spaces, err := client.Spaces.ListSpaces(ctx, pointcosm.ListSpacesParams{
+		SourceTaskID: os.Getenv("TASK_ID"),
+		Status:       "ready",
+	})
 	if err != nil {
 		log.Fatal(err)
 	}
-	for _, file := range artifacts.Items {
-		if !file.StreamRegisterable {
-			continue
-		}
-		scene, err := client.LiveCosm.RegisterScene(ctx, pointcosm.StreamModelRegisterIn{
-			AssetID: *file.AssetID,
-			Key:     *file.Key,
-			Source:  *artifacts.PipelineCode,
-		})
-		if err != nil {
-			log.Fatal(err)
-		}
-		room, err := client.LiveCosm.CreateRoom(ctx,
-			pointcosm.StreamSessionCreateIn{ModelID: scene.ID, DurationHours: 1},
-			"order-0123456789abcdef",
-		)
-		if err != nil {
-			log.Fatal(err)
-		}
-		fmt.Println(room.ID, room.Status)
-		break
+	if len(spaces.Items) == 0 {
+		return
 	}
+	room, err := client.LiveCosm.CreateRoom(ctx,
+		pointcosm.StreamSessionCreateIn{SpaceID: spaces.Items[0].ID, DurationHours: 1},
+		"order-0123456789abcdef",
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(room.ID, room.Status)
 }

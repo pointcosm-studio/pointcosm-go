@@ -37,21 +37,47 @@
     },
     {
       "contract_role": "customer",
-      "schema": "WebhookMutationOut",
-      "fields": ["secret"],
+      "schema": "SpaceAccessTicketOut",
+      "fields": [
+        "pointcosm_url",
+        "walk_url",
+        "scene_manifest_url",
+        "download_url"
+      ],
       "handling": "secret",
-      "reason": "Webhook signing secrets can be returned once during configuration."
+      "reason": "Signed Space scene and download URLs grant temporary access to 3D scene artifacts."
     },
     {
       "contract_role": "customer",
-      "schema": "WebhookSecretRotationOut",
+      "schema": "WebhookEndpointCreatedOut",
       "fields": ["secret"],
       "handling": "secret",
-      "reason": "Rotated Webhook signing secrets can be returned once."
+      "reason": "Webhook endpoint signing secrets are returned once during creation."
     },
     {
       "contract_role": "customer",
-      "schema": "WebhookConfigurationOut",
+      "schema": "WebhookSecretRotatedOut",
+      "fields": ["secret"],
+      "handling": "secret",
+      "reason": "Rotated Webhook endpoint signing secrets are returned once."
+    },
+    {
+      "contract_role": "customer",
+      "schema": "WebhookEndpointOut",
+      "fields": ["url"],
+      "handling": "confidential",
+      "reason": "Webhook destinations may identify private customer infrastructure."
+    },
+    {
+      "contract_role": "customer",
+      "schema": "WebhookEndpointCreateIn",
+      "fields": ["url"],
+      "handling": "confidential",
+      "reason": "Webhook destinations may identify private customer infrastructure."
+    },
+    {
+      "contract_role": "customer",
+      "schema": "WebhookEndpointUpdateIn",
       "fields": ["url"],
       "handling": "confidential",
       "reason": "Webhook destinations may identify private customer infrastructure."

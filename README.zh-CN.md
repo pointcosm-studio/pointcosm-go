@@ -3,11 +3,11 @@
 PointCosm 客户 API 的官方 Go SDK。[English](README.md)
 
 - 需要 Go 1.22 或更高版本。只用标准库，没有第三方依赖。
-- 五个命名空间覆盖全部 35 个客户接口：`Train`、`Storage`、`Webhooks`、`Billing`，以及预览阶段的
-  `LiveCosm`。
+- 六个命名空间覆盖全部 50 个客户接口：`Train`、`Storage`、`Webhooks`、`Billing`，以及预览阶段的
+  `Spaces` 与 `LiveCosm`。
 - 可并发使用。每个调用都接收 `context.Context`。
 
-状态：0.1.0，早期版本。1.0 之前接口可能调整。
+状态：0.3.0，早期版本。1.0 之前接口可能调整。
 
 ## 使用
 
@@ -55,11 +55,12 @@ client, err := pointcosm.New(accessToken, pointcosm.Options{BaseURL: "https://ap
 
 | 命名空间 | 方法 |
 |---|---|
-| `client.Train` | `ListProducts`、`GetProduct`、`CreateTask`、`ListTasks`、`GetTask`、`CancelTask`、`DeleteTask`、`ListArtifacts`、`CreateArtifactDownloadURL` |
+| `client.Train` | `ListProducts`、`GetProduct`、`PreflightInput`、`CreateTask`、`ListTasks`、`GetTask`、`CancelTask`、`DeleteTask`、`ListArtifacts`、`CreateArtifactDownloadURL` |
 | `client.Storage` | `CreateAsset`、`ListAssets`、`CreateAssetCredentials`、`CompleteAssetUpload`、`GetAsset`、`ListAssetFiles`、`CheckAssetAdmission`、`DeleteAsset` |
-| `client.Webhooks` | `GetConfiguration`、`UpdateConfiguration`、`DisableConfiguration`、`RotateSecret` |
+| `client.Spaces`（预览） | `GetQuota`、`ListSpaces`、`GetSpace`、`CreateAccessTicket`、`GetShare` |
+| `client.Webhooks` | `ListEventTypes`、`ListEndpoints`、`CreateEndpoint`、`GetEndpoint`、`UpdateEndpoint`、`DeleteEndpoint`、`PauseEndpoint`、`ResumeEndpoint`、`RotateSecret`、`RevokeSecret`、`TestEndpoint`、`ReplayEndpoint`、`ListDeliveries`、`GetDelivery`、`ReplayDelivery` |
 | `client.Billing` | `GetGreenPointAccount`、`ListGreenPointLedger` |
-| `client.LiveCosm`（预览） | `GetConfig`、`ListScenes`、`RegisterScene`、`RevokeScene`、`CreateRoom`、`ListRooms`、`GetRoom`、`StopRoom`、`CreateGuestLink`、`CreateHostLink`、`ListMembers`、`RemoveMember` |
+| `client.LiveCosm`（预览） | `GetConfig`、`CreateRoom`、`ListRooms`、`GetRoom`、`StopRoom`、`CreateGuestLink`、`CreateHostLink`、`ListMembers`、`ListVisitors`、`RemoveMember` |
 
 方法返回响应信封中解码后的 `data`。
 
@@ -75,27 +76,23 @@ client, err := pointcosm.New(accessToken, pointcosm.Options{BaseURL: "https://ap
 
 创建素材只支持直传。准入检查返回 `Admissible: false` 是正常结果，不是错误。
 
-### LiveCosm（预览阶段）
+### Spaces 与 LiveCosm（预览阶段）
 
-`client.LiveCosm` 的接口可能在次版本中调整。生产环境需等服务端部署并为凭证授权后才可调用，
-此前返回 403。
+`client.Spaces` 与 `client.LiveCosm` 的接口可能在次版本中调整。
 
 ```go
-artifacts, err := client.Train.ListArtifacts(ctx, taskID, pointcosm.PageParams{})
-file := artifacts.Items[0] // 取 StreamRegisterable 为 true 的一项
-scene, err := client.LiveCosm.RegisterScene(ctx, pointcosm.StreamModelRegisterIn{
-	AssetID: *file.AssetID,
-	Key:     *file.Key,
-	Source:  *artifacts.PipelineCode,
+spaces, err := client.Spaces.ListSpaces(ctx, pointcosm.ListSpacesParams{
+	SourceTaskID: taskID,
+	Status:       "ready",
 })
 room, err := client.LiveCosm.CreateRoom(ctx,
-	pointcosm.StreamSessionCreateIn{ModelID: scene.ID, DurationHours: 1},
+	pointcosm.StreamSessionCreateIn{SpaceID: spaces.Items[0].ID, DurationHours: 1},
 	idempotencyKey,
 )
 ```
 
-`CreateRoom` 会扣绿点，SDK 不会自动重试。需要重试时传入同一个幂等键（16 到 128 位字母、数字、
-`_`、`-`），不会重复扣费；传 `""` 表示不发送。房间的 `Viewers` 为 `nil` 表示未知，不表示 0。
+`CreateTask` 与 `CreateRoom` 会冻结或扣除绿点，SDK 不会自动重试。需要重放时传入同一个幂等键（16 到 128 位字母、数字、
+`_`、`-`），不会重复扣费；传 `""`（或在 `CreateTask` 中省略）表示不发送。房间的 `Viewers` 为 `nil` 表示未知，不表示 0。
 
 ## 敏感值
 
@@ -137,8 +134,8 @@ room, err := client.LiveCosm.CreateRoom(ctx,
 
 ## 合同
 
-固定在 `pointcosm-sdk-contracts` 提交 `70115a834d59e81c92c4a6e82d0a95421589d37f`、bundle
-`0.16.0`，同样的值以 `pointcosm.Contract` 导出。类型由 `internal/gen` 生成。构建过程不会从网络
+固定在 `pointcosm-sdk-contracts` 提交 `081e60ba1ef7dd6003a56d1514c8ebe4f135984d`、bundle
+`0.18.0`，同样的值以 `pointcosm.Contract` 导出。类型由 `internal/gen` 生成。构建过程不会从网络
 获取合同。
 
 ```sh

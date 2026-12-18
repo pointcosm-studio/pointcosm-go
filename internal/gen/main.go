@@ -191,8 +191,23 @@ func goType(node *object, secret bool) (name string, nilable bool) {
 	case "boolean":
 		return "bool", false
 	case "array":
-		item, _ := goType(node.obj("items"), false)
-		if _, nullable := nonNull(node.obj("items")); nullable {
+		items := node.obj("items")
+		if items == nil {
+			prefix := node.list("prefixItems")
+			if len(prefix) == 0 {
+				panic("array schema requires items or prefixItems")
+			}
+			first, _ := goType(prefix[0].(*object), false)
+			for _, elem := range prefix[1:] {
+				next, _ := goType(elem.(*object), false)
+				if next != first {
+					panic("heterogeneous prefixItems are not supported")
+				}
+			}
+			return fmt.Sprintf("[%d]%s", len(prefix), first), false
+		}
+		item, _ := goType(items, false)
+		if _, nullable := nonNull(items); nullable {
 			panic("nullable array items are not supported")
 		}
 		return "[]" + item, true
@@ -306,6 +321,13 @@ func compact(node *object) map[string]any {
 	}
 	if items := node.obj("items"); items != nil {
 		out["items"] = compact(items)
+	}
+	if prefix := node.list("prefixItems"); len(prefix) > 0 {
+		var items []any
+		for _, item := range prefix {
+			items = append(items, compact(item.(*object)))
+		}
+		out["prefixItems"] = items
 	}
 	if properties := node.obj("properties"); properties != nil {
 		fields := map[string]any{}

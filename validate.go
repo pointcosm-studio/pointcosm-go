@@ -16,6 +16,7 @@ type schema struct {
 	Required             []string           `json:"required"`
 	AnyOf                []*schema          `json:"anyOf"`
 	Items                *schema            `json:"items"`
+	PrefixItems          []*schema          `json:"prefixItems"`
 	Properties           map[string]*schema `json:"properties"`
 	AdditionalProperties *schema            `json:"additionalProperties"`
 }
@@ -112,6 +113,16 @@ func validate(node *schema, value any, schemas map[string]*schema) error {
 	}
 	switch typed := value.(type) {
 	case []any:
+		if node.PrefixItems != nil {
+			if len(typed) != len(node.PrefixItems) {
+				return errInvalid
+			}
+			for index, elemSchema := range node.PrefixItems {
+				if err := validate(elemSchema, typed[index], schemas); err != nil {
+					return err
+				}
+			}
+		}
 		if node.Items != nil {
 			for _, item := range typed {
 				if err := validate(node.Items, item, schemas); err != nil {

@@ -53,11 +53,11 @@ type ArtifactOut struct {
 	DownloadCount int64 `json:"download_count"`
 	// 固定为 -1，表示不限下载次数；保留字段兼容既有 SDK。
 	MaxDownloads int64 `json:"max_downloads"`
-	// 产物所在的 Asset 通用标识，可用于登记 LiveCosm 场景等平台能力；历史报告为空。
+	// 产物所在的 Asset 通用标识；历史报告为空。
 	AssetID *string `json:"asset_id"`
 	// 产物在该 Asset 封存清单中的相对键；历史报告为空。
 	Key *string `json:"key"`
-	// 文件为可用的已封存 PointCosm 场景，可登记为 LiveCosm 模型。
+	// 文件是否为已封存可用的 PointCosm v8 空间场景（成功任务会自动沉淀为 Space 空间资产）。
 	StreamRegisterable bool `json:"stream_registerable"`
 }
 
@@ -362,6 +362,82 @@ type InputLimitsOut struct {
 	InputComposition *InputComposition `json:"input_composition"`
 }
 
+type InputPreflightChargeOut struct {
+	// 预计要预扣的绿点，是各项取整后相加的结果。
+	QuotedPoints int64 `json:"quoted_points"`
+	// 一到两项明细，算法与创建任务时的预扣相同。
+	Components []TaskGreenPointChargeComponentOut `json:"components"`
+}
+
+// 与服务端逐文件事实同名；只用于本次提示，不保存。
+type InputPreflightFacts struct {
+	// 本地检测结果；只有 success 时下列事实参与判断。
+	// One of: success, no_video_track, duration_unavailable, no_duration, invalid_container, probe_budget_exceeded, unsupported_range.
+	ProbeOutcome string `json:"probe_outcome"`
+	// 视频回放时长（秒）。
+	DurationSeconds *float64 `json:"duration_seconds,omitempty"`
+	// 视频轨数。
+	VideoTrackCount *int64 `json:"video_track_count,omitempty"`
+	// HEVC 镜头轨数。
+	LensTrackCount *int64 `json:"lens_track_count,omitempty"`
+	// 第一条镜头轨帧数。
+	FrameCount *int64 `json:"frame_count,omitempty"`
+	// 延时拍摄间隔（毫秒）；非延时为空。
+	TimelapseIntervalMs *int64 `json:"timelapse_interval_ms,omitempty"`
+	// 既不是 HEVC 也不是 MJPEG 的视频轨数，含无法判定编码的轨。
+	OtherVideoTrackCount *int64 `json:"other_video_track_count,omitempty"`
+	// 恰有两条 HEVC 镜头轨时两轨的一致性；证据不足或镜头轨不是两条时为空。
+	// One of: consistent, inconsistent, variable_frame_rate.
+	LensLayout *string `json:"lens_layout,omitempty"`
+}
+
+type InputPreflightFile struct {
+	// 上传后在素材内的相对路径。
+	Path string `json:"path"`
+	// 文件大小（字节）。
+	SizeBytes int64 `json:"size_bytes"`
+	// 本地检测的视频事实；图片不需要，省略时依赖事实的规则待上传后确认。
+	Facts *InputPreflightFacts `json:"facts,omitempty"`
+}
+
+type InputPreflightFileOut struct {
+	// 请求中的相对路径。
+	Path string `json:"path"`
+	// pass 通过；reject 不通过；needs_upload 缺少所需事实，要上传后确认。
+	// One of: pass, reject, needs_upload.
+	Result string `json:"result"`
+	// 可归到该文件的不通过原因。
+	Reasons []AdmissionReasonOut `json:"reasons"`
+	// 按扩展名判定的媒体类别，与素材文件列表相同。
+	// One of: image, video, other.
+	MediaType string `json:"media_type"`
+	// 是否延时摄影；只有检测成功的视频才有结论，其余为空，表示未确认。
+	Timelapse *bool `json:"timelapse"`
+	// 视频回放时长（秒）；只对检测成功的视频返回。
+	PlaybackDurationSeconds *float64 `json:"playback_duration_seconds"`
+	// 计入规则与计费的时长（秒）：延时摄影为帧数 × 拍摄间隔，否则等于回放时长；只对检测成功的视频返回。计费按全部视频求和后向上取整到秒。
+	EffectiveDurationSeconds *float64 `json:"effective_duration_seconds"`
+}
+
+type InputPreflightIn struct {
+	// 准备一次上传的全部文件；聚合规则需要整批提交。
+	Files []InputPreflightFile `json:"files"`
+}
+
+type InputPreflightOut struct {
+	// 预检所用的产品。
+	ProductID string `json:"product_id"`
+	// 有任一确定不通过为 reject；否则有待确认文件为 needs_upload；否则 pass。
+	// One of: pass, reject, needs_upload.
+	Result string `json:"result"`
+	// 整体不通过原因，原因码与正式准入相同。
+	Reasons []AdmissionReasonOut `json:"reasons"`
+	// 逐文件结论，顺序与请求相同。
+	Files []InputPreflightFileOut `json:"files"`
+	// 按当前价格和提交的事实预计的预扣绿点，只作提示，不预扣。不通过、有视频缺少时长、含非图片视频文件或没有可用价格时为空。
+	EstimatedCharge *InputPreflightChargeOut `json:"estimated_charge"`
+}
+
 type LocalizedMessage struct {
 	// 这条消息的语言：zh-Hans、zh-Hant 或 en-US。
 	// One of: zh-Hans, zh-Hant, en-US.
@@ -484,6 +560,210 @@ type PublicProductOut struct {
 	SortOrder int64 `json:"sort_order"`
 }
 
+type SpaceAccessTicketIn struct {
+	// 是否同时签发主场景单文件附件下载链接。
+	IncludeDownload *bool `json:"include_download,omitempty"`
+}
+
+type SpaceAccessTicketOut struct {
+	// 支持 Range 分片流式读取的主场景 CDN 签名 URL。
+	PointcosmURL Secret `json:"pointcosm_url"`
+	// 漫游碰撞网格 CDN 签名 URL；空间不含碰撞网格时为空。
+	WalkURL *Secret `json:"walk_url"`
+	// 多文件场景清单 CDN 签名 URL；单文件 v8 场景为空。
+	SceneManifestURL *Secret `json:"scene_manifest_url"`
+	// 附加场景资源相对键到 CDN 签名 URL 的映射表。
+	AssetUrls map[string]string `json:"asset_urls"`
+	// 主场景文件附件下载签名 URL；未请求下载时为空。
+	DownloadURL *Secret `json:"download_url"`
+	// 本次访问票据中各签名 URL 的最早失效时间。
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+// 3D 空间视口初始相机视角参数。
+type SpaceInitialCamera struct {
+	// 相机注视目标点 [x, y, z] 三维坐标。
+	Target [3]float64 `json:"target"`
+	// 相机水平旋转角（yaw）。
+	Yaw float64 `json:"yaw"`
+	// 相机俯仰角（pitch）。
+	Pitch float64 `json:"pitch"`
+	// 相机与目标点距离，须大于 0。
+	Distance float64 `json:"distance"`
+	// 相机垂直视场角（度）。
+	Fov *float64 `json:"fov"`
+	// 场景朝上坐标轴（如 +Z、-Y、+Y）。
+	// One of: +X, -X, +Y, -Y, +Z, -Z, x, y, z, -x, -y, -z.
+	UpAxis *string `json:"upAxis"`
+}
+
+type SpaceNextTierOut struct {
+	// 下一成长等级序号。
+	TierLevel int64 `json:"tier_level"`
+	// 下一成长等级稳定编码。
+	TierCode string `json:"tier_code"`
+	// 下一成长等级展示名称。
+	TierName string `json:"tier_name"`
+	// 解锁下一成长等级所需的累计有效消费绿点门槛。
+	MinPaidPoints int64 `json:"min_paid_points"`
+	// 距离解锁下一成长等级仍需新增的有效消费绿点。
+	PointsNeeded int64 `json:"points_needed"`
+	// 下一成长等级可拥有的外部直传空间槽位上限。
+	ExternalSlots int64 `json:"external_slots"`
+	// 下一成长等级的公开分享页是否展示平台品牌徽标。
+	ShowPromoBadge bool `json:"show_promo_badge"`
+}
+
+type SpaceOut struct {
+	// 空间资产 UUID。
+	ID string `json:"id"`
+	// 空间稳定展示编号。
+	Code string `json:"code"`
+	// 空间归属状态：租户拥有或匿名临时。
+	// One of: anonymous_ephemeral, tenant_owned.
+	OwnershipState string `json:"ownership_state"`
+	// 空间来源类别：generated 为训练自动沉淀，external 为外部直传或认领。
+	// One of: generated, external.
+	OriginKind string `json:"origin_kind"`
+	// 产出该空间的来源训练任务 UUID；外部直传空间为空。
+	SourceTaskID *string `json:"source_task_id"`
+	// 来源训练任务关联的数据集 Asset UUID；无关联时为空。
+	SourceAssetID *string `json:"source_asset_id"`
+	// 来源训练数据集名称快照；无关联时为空。
+	SourceAssetName *string `json:"source_asset_name"`
+	// 空间来源管线编码（如 PP9-V3），外部直传空间为 external_v8。
+	SourcePipeline string `json:"source_pipeline"`
+	// 空间标题。
+	Title string `json:"title"`
+	// 空间生命周期状态：uploading、ready、failed 或 expired。
+	// One of: uploading, ready, failed, expired.
+	Status string `json:"status"`
+	// 空间封存校验通过并就绪的时间。
+	ReadyAt *time.Time `json:"ready_at"`
+	// 空间校验或封存失败时的稳定原因码；正常时为空。
+	FailureCode *string `json:"failure_code"`
+	// PointCosm 空间容器格式版本（如 v8）。
+	FormatVersion string `json:"format_version"`
+	// 空间主场景文件在文件集内的相对键。
+	EntryRelativeKey string `json:"entry_relative_key"`
+	// 是否包含漫游碰撞网格文件。
+	HasWalkMesh bool `json:"has_walk_mesh"`
+	// 是否包含训练产出的初始预览位姿文件。
+	HasPreviewPose bool `json:"has_preview_pose"`
+	// 空间文件集总字节数；尚未封存完成时为空。
+	LogicalBytes *int64 `json:"logical_bytes"`
+	// 来源训练任务实际结算消耗的绿点；外部空间或未结算时为空。
+	ConsumedPoints *int64 `json:"consumed_points"`
+	// 空间是否已配置封面图片。
+	HasPoster bool `json:"has_poster"`
+	// 封面图片读取地址（短期签名直链或受保护路径）；无封面时为空。
+	PosterURL *string `json:"poster_url"`
+	// 空间默认初始相机视角；未设置时为空。
+	InitialCamera *SpaceInitialCamera `json:"initial_camera"`
+	// 临时空间自动到期时间；正式租户空间为空。
+	ExpiresAt *time.Time `json:"expires_at"`
+	// 空间元数据乐观并发版本号，从 1 递增。
+	Revision int64 `json:"revision"`
+	// 用于 If-Match 条件更新的强 ETag 字符串。
+	Etag string `json:"etag"`
+	// 当前空间的公开分享状态摘要。
+	Share *SpaceShareSummaryOut `json:"share"`
+	// 空间创建时间。
+	CreatedAt time.Time `json:"created_at"`
+	// 空间最近更新时间。
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type SpacePageOut struct {
+	// 当前分页返回的资源列表。
+	Items []SpaceOut `json:"items"`
+	// 符合查询条件的资源总数。
+	Total int64 `json:"total"`
+	// 当前分页相对结果集起点的偏移量。
+	Offset int64 `json:"offset"`
+	// 本次请求允许返回的最大记录数。
+	Limit int64 `json:"limit"`
+	// 当前租户的空间成长配额快照。
+	Quota SpaceQuotaOut `json:"quota"`
+}
+
+type SpaceQuotaOut struct {
+	// 当前成长等级序号。
+	TierLevel int64 `json:"tier_level"`
+	// 当前成长等级稳定编码。
+	TierCode string `json:"tier_code"`
+	// 当前成长等级展示名称。
+	TierName string `json:"tier_name"`
+	// 当前已占用的外部直传或认领空间槽位数。
+	UsedExternalSlots int64 `json:"used_external_slots"`
+	// 当前等级允许的外部直传或认领空间槽位上限。
+	MaxExternalSlots int64 `json:"max_external_slots"`
+	// 当前剩余可用的外部空间槽位数。
+	RemainingExternalSlots int64 `json:"remaining_external_slots"`
+	// 当前租户累计有效消费绿点。
+	LifetimePaidPoints int64 `json:"lifetime_paid_points"`
+	// 当前等级开启公开分享时是否展示平台品牌徽标。
+	ShowPromoBadge bool `json:"show_promo_badge"`
+	// 下一成长等级信息；已达最高等级时为空。
+	NextTier *SpaceNextTierOut `json:"next_tier"`
+}
+
+type SpaceShareOut struct {
+	// 所属空间资产 UUID。
+	SpaceID string `json:"space_id"`
+	// 空间当前是否已就绪且允许开启公开分享。
+	Shareable bool `json:"shareable"`
+	// 公开分享开关是否处于开启状态。
+	Enabled bool `json:"enabled"`
+	// 是否允许第三方网站通过 iframe 嵌入该空间。
+	AllowEmbed bool `json:"allow_embed"`
+	// 公开分享短令牌；从未开启时为空。
+	Token *string `json:"token"`
+	// 公开分享相对路径（如 /s/<token>）；未生效时为空。
+	SharePath *string `json:"share_path"`
+	// 外站嵌入相对路径（如 /embed/<token>）；未生效或禁止嵌入时为空。
+	EmbedPath *string `json:"embed_path"`
+	// 公开分享是否设置了访问提取码。
+	HasPasscode bool `json:"has_passcode"`
+	// 公开分享过期时间；长期有效时为空。
+	ExpiresAt *time.Time `json:"expires_at"`
+	// 公开分享当前是否已过期。
+	IsExpired bool `json:"is_expired"`
+	// 公开分享与嵌入视口是否展示平台品牌徽标。
+	ShowPromoBadge bool `json:"show_promo_badge"`
+	// 公开分享专属初始相机视角；为空时沿用空间默认视角。
+	InitialCamera *SpaceInitialCamera `json:"initial_camera"`
+	// 首次创建公开分享配置的时间。
+	CreatedAt *time.Time `json:"created_at"`
+	// 公开分享配置最近更新时间。
+	UpdatedAt *time.Time `json:"updated_at"`
+}
+
+type SpaceShareSummaryOut struct {
+	// 公开分享是否已启用。
+	Enabled bool `json:"enabled"`
+	// 是否允许第三方网站通过 iframe 嵌入该空间。
+	AllowEmbed bool `json:"allow_embed"`
+	// 公开分享短令牌；未分配时为空。
+	Token *string `json:"token"`
+	// 公开分享相对路径（如 /s/<token>）；未生效时为空。
+	SharePath *string `json:"share_path"`
+	// 外站嵌入相对路径（如 /embed/<token>）；未生效或禁止嵌入时为空。
+	EmbedPath *string `json:"embed_path"`
+	// 公开分享是否设置了访问提取码。
+	HasPasscode bool `json:"has_passcode"`
+	// 公开分享过期时间；长期有效时为空。
+	ExpiresAt *time.Time `json:"expires_at"`
+	// 公开分享当前是否已过期。
+	IsExpired bool `json:"is_expired"`
+	// 公开分享专属初始相机视角；为空时沿用空间默认视角。
+	InitialCamera *SpaceInitialCamera `json:"initial_camera"`
+	// 首次配置公开分享的时间。
+	CreatedAt *time.Time `json:"created_at"`
+	// 公开分享配置最近更新时间。
+	UpdatedAt *time.Time `json:"updated_at"`
+}
+
 type StorageCredentialsOut struct {
 	// 凭证类型；sts 表示临时存储凭证。
 	Type *string `json:"type"`
@@ -519,7 +799,7 @@ type StreamConfigOut struct {
 	MaxDurationHours int64 `json:"max_duration_hours"`
 	// 观看人数上限（含房主）。
 	MaxViewers int64 `json:"max_viewers"`
-	// 当前可登记的模型来源。
+	// 当前支持开通 LiveCosm 房间的空间来源管线编码。
 	Sources []string `json:"sources"`
 }
 
@@ -575,54 +855,9 @@ type StreamMembersOut struct {
 	Members []StreamMemberOut `json:"members"`
 }
 
-type StreamModelOut struct {
-	// 场景 UUID。
-	ID string `json:"id"`
-	// 场景文件所在素材的 ID。
-	AssetID string `json:"asset_id"`
-	// 场景文件在素材里的路径。
-	Key string `json:"key"`
-	// 场景文件格式，目前都是 v8。
-	Format string `json:"format"`
-	// 场景是哪条管线生成的。
-	// One of: PP5, PP6, PP7, PP9.
-	Source string `json:"source"`
-	// 场景的名字；没起名时为空。
-	Name *string `json:"name"`
-	// 场景登记时间。
-	RegisteredAt time.Time `json:"registered_at"`
-	// 场景状态：preparing（准备中）、ready（可用）或 failed（准备失败）；只有 ready 的场景可以开房。
-	// One of: preparing, ready, failed.
-	Status string `json:"status"`
-	// 准备失败的原因，按请求语言给出的一句话；其余状态为空。
-	FailureReason *string `json:"failure_reason"`
-}
-
-type StreamModelPage struct {
-	// 这一页的场景。
-	Items []StreamModelOut `json:"items"`
-	// 场景总数。
-	Total int64 `json:"total"`
-	// 跳过了多少条。
-	Offset int64 `json:"offset"`
-	// 这一页最多返回多少条。
-	Limit int64 `json:"limit"`
-}
-
-type StreamModelRegisterIn struct {
-	// Asset 通用标识；训练输出产物的 asset_id 或上传封存后的 asset_id。
-	AssetID string `json:"asset_id"`
-	// 已封存的 scene.pointcosm 对象的相对键。
-	Key string `json:"key"`
-	// 场景是哪条管线生成的：PP5、PP6、PP7 或 PP9，也可以直接传产物列表里的 pipeline_code，例如 PP9-V3。当前能登记哪些以购买配置里的 sources 为准。
-	Source string `json:"source"`
-	// 显示名，例如任务名；可不填。
-	Name *string `json:"name,omitempty"`
-}
-
 type StreamSessionCreateIn struct {
-	// 要在房间里展示的场景 UUID。
-	ModelID string `json:"model_id"`
+	// 要在房间里展示的空间 UUID。
+	SpaceID string `json:"space_id"`
 	// 买了几个小时（整数）。
 	DurationHours int64 `json:"duration_hours"`
 }
@@ -630,8 +865,8 @@ type StreamSessionCreateIn struct {
 type StreamSessionOut struct {
 	// 房间 UUID。
 	ID string `json:"id"`
-	// 房间里展示的场景 UUID。
-	ModelID string `json:"model_id"`
+	// 房间里展示的空间 UUID。
+	SpaceID string `json:"space_id"`
 	// 创建时的模型显示名快照；未命名时为文件名。
 	ModelName *string `json:"model_name"`
 	// 房间状态。
@@ -1006,44 +1241,313 @@ type TaskSummaryOut struct {
 	DurationSeconds *int64 `json:"duration_seconds"`
 }
 
-type WebhookConfigurationIn struct {
-	// 接收通知的回调地址，HTTP 或 HTTPS，最长 2048 个字符；地址要能通过平台的安全检查。
-	URL string `json:"url"`
+type WebhookAttemptOut struct {
+	// 第几次尝试。
+	AttemptNumber int64 `json:"attempt_number"`
+	// succeeded 成功；retryable_failed 会重试；permanently_failed 不再重试；outcome_unknown 结果未知；started 请求进行中。
+	Status WebhookAttemptStatus `json:"status"`
+	// 发起请求的时间。
+	StartedAt time.Time `json:"started_at"`
+	// 拿到结果的时间。
+	FinishedAt *time.Time `json:"finished_at"`
+	// 接收方返回的 HTTP 状态码。
+	ResponseStatus *int64 `json:"response_status"`
+	// 失败原因分类。
+	ErrorCode *string `json:"error_code"`
+	// 请求耗时（毫秒）。
+	DurationMs *int64 `json:"duration_ms"`
 }
 
-type WebhookConfigurationOut struct {
-	// 资源的 UUID 唯一标识。
+type WebhookAttemptStatus string
+
+const (
+	WebhookAttemptStatusStarted           WebhookAttemptStatus = "started"
+	WebhookAttemptStatusSucceeded         WebhookAttemptStatus = "succeeded"
+	WebhookAttemptStatusRetryableFailed   WebhookAttemptStatus = "retryable_failed"
+	WebhookAttemptStatusPermanentlyFailed WebhookAttemptStatus = "permanently_failed"
+	WebhookAttemptStatusOutcomeUnknown    WebhookAttemptStatus = "outcome_unknown"
+)
+
+type WebhookCircuitState string
+
+const (
+	WebhookCircuitStateClosed   WebhookCircuitState = "closed"
+	WebhookCircuitStateOpen     WebhookCircuitState = "open"
+	WebhookCircuitStateHalfOpen WebhookCircuitState = "half_open"
+)
+
+type WebhookDeliveryDetailOut struct {
+	// 投递记录 UUID，与请求头 X-PointCosm-Delivery-Id 一致。
 	ID string `json:"id"`
-	// 当前配置的回调地址。
-	URL Secret `json:"url"`
-	// 资源是否启用。
-	Enabled bool `json:"enabled"`
-	// 配置版本号，从 1 开始；改地址、启用或停用、轮换密钥时都会加 1。
-	ConfigVersion int64 `json:"config_version"`
-	// 当前签名密钥的版本号（不是密钥本身）。
-	CurrentSecretVersion int64 `json:"current_secret_version"`
-	// 资源创建时间。
+	// 目标端点 UUID。
+	EndpointID string `json:"endpoint_id"`
+	// 来源事件 UUID；测试投递或事件已过保留期时为空。
+	EventID *string `json:"event_id"`
+	// 事件类型。
+	EventType string `json:"event_type"`
+	// 请求头 webhook-id 的值；重试与重放都不变，可用来去重。
+	WebhookMessageID string `json:"webhook_message_id"`
+	// live 实时投递；replay 重放；test 测试。
+	Trigger WebhookDeliveryTrigger `json:"trigger"`
+	// 重放来源的投递记录 UUID。
+	ReplayOfDeliveryID *string `json:"replay_of_delivery_id"`
+	// pending 等待投递；delivering 投递中；succeeded 成功；failed 失败且不再重试；exhausted 重试次数用完；cancelled 已取消。
+	Status WebhookDeliveryStatus `json:"status"`
+	// 已尝试次数。
+	AttemptCount int64 `json:"attempt_count"`
+	// 下次尝试的时间；不在等待中时为空。
+	NextAttemptAt *time.Time `json:"next_attempt_at"`
+	// 投递成功的时间。
+	DeliveredAt *time.Time `json:"delivered_at"`
+	// 进入最终状态的时间。
+	TerminalAt *time.Time `json:"terminal_at"`
+	// 最近一次的 HTTP 状态码。
+	LastHTTPStatus *int64 `json:"last_http_status"`
+	// 最近一次的失败原因分类。
+	LastErrorCode *string `json:"last_error_code"`
+	// 投递记录创建时间。
 	CreatedAt time.Time `json:"created_at"`
-	// 资源最后更新时间。
-	UpdatedAt time.Time `json:"updated_at"`
-	// 停用的时间；启用中为空。
+	// 投递的请求体。
+	Payload map[string]any `json:"payload"`
+	// 每次请求的结果，按次序排列；不含响应正文。
+	Attempts []WebhookAttemptOut `json:"attempts"`
+}
+
+type WebhookDeliveryOut struct {
+	// 投递记录 UUID，与请求头 X-PointCosm-Delivery-Id 一致。
+	ID string `json:"id"`
+	// 目标端点 UUID。
+	EndpointID string `json:"endpoint_id"`
+	// 来源事件 UUID；测试投递或事件已过保留期时为空。
+	EventID *string `json:"event_id"`
+	// 事件类型。
+	EventType string `json:"event_type"`
+	// 请求头 webhook-id 的值；重试与重放都不变，可用来去重。
+	WebhookMessageID string `json:"webhook_message_id"`
+	// live 实时投递；replay 重放；test 测试。
+	Trigger WebhookDeliveryTrigger `json:"trigger"`
+	// 重放来源的投递记录 UUID。
+	ReplayOfDeliveryID *string `json:"replay_of_delivery_id"`
+	// pending 等待投递；delivering 投递中；succeeded 成功；failed 失败且不再重试；exhausted 重试次数用完；cancelled 已取消。
+	Status WebhookDeliveryStatus `json:"status"`
+	// 已尝试次数。
+	AttemptCount int64 `json:"attempt_count"`
+	// 下次尝试的时间；不在等待中时为空。
+	NextAttemptAt *time.Time `json:"next_attempt_at"`
+	// 投递成功的时间。
+	DeliveredAt *time.Time `json:"delivered_at"`
+	// 进入最终状态的时间。
+	TerminalAt *time.Time `json:"terminal_at"`
+	// 最近一次的 HTTP 状态码。
+	LastHTTPStatus *int64 `json:"last_http_status"`
+	// 最近一次的失败原因分类。
+	LastErrorCode *string `json:"last_error_code"`
+	// 投递记录创建时间。
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type WebhookDeliveryPageOut struct {
+	// 当前分页的投递记录，新的在前。
+	Items []WebhookDeliveryOut `json:"items"`
+	// 符合条件的投递记录总数。
+	Total int64 `json:"total"`
+	// 当前分页的偏移量。
+	Offset int64 `json:"offset"`
+	// 本次请求的数量上限。
+	Limit int64 `json:"limit"`
+}
+
+type WebhookDeliveryStatus string
+
+const (
+	WebhookDeliveryStatusPending    WebhookDeliveryStatus = "pending"
+	WebhookDeliveryStatusDelivering WebhookDeliveryStatus = "delivering"
+	WebhookDeliveryStatusSucceeded  WebhookDeliveryStatus = "succeeded"
+	WebhookDeliveryStatusFailed     WebhookDeliveryStatus = "failed"
+	WebhookDeliveryStatusExhausted  WebhookDeliveryStatus = "exhausted"
+	WebhookDeliveryStatusCancelled  WebhookDeliveryStatus = "cancelled"
+)
+
+type WebhookDeliveryTrigger string
+
+const (
+	WebhookDeliveryTriggerLive   WebhookDeliveryTrigger = "live"
+	WebhookDeliveryTriggerReplay WebhookDeliveryTrigger = "replay"
+	WebhookDeliveryTriggerTest   WebhookDeliveryTrigger = "test"
+)
+
+type WebhookEndpointCreateIn struct {
+	// 端点名称，租户内不区分大小写唯一，最长 100 个字符。
+	Name string `json:"name"`
+	// 接收地址，必须是 HTTPS 并且指向公网，最长 2048 个字符；不能带用户名密码或 # 片段。
+	URL string `json:"url"`
+	// 端点说明，最长 500 个字符。
+	Description *string `json:"description,omitempty"`
+	// 订阅的事件：留空或 * 表示全部，也可以写具体事件类型或 <producer>.*，最多 50 项。
+	SubscribedEvents []string `json:"subscribed_events,omitempty"`
+}
+
+type WebhookEndpointCreatedOut struct {
+	// 新建的端点。
+	Endpoint WebhookEndpointOut `json:"endpoint"`
+	// 签名密钥，只在这次返回，请立即保存；以后查不到。
+	Secret Secret `json:"secret"`
+	// 这把密钥的版本号。
+	SecretVersion int64 `json:"secret_version"`
+}
+
+type WebhookEndpointOut struct {
+	// 端点 UUID。
+	ID string `json:"id"`
+	// 端点名称。
+	Name string `json:"name"`
+	// 接收地址。
+	URL Secret `json:"url"`
+	// 端点说明。
+	Description string `json:"description"`
+	// 订阅的事件；空列表表示全部。
+	SubscribedEvents []string `json:"subscribed_events"`
+	// active 正常投递；paused 暂停投递、事件继续排队；disabled 已停用、不再接收新事件。
+	Status WebhookEndpointStatus `json:"status"`
+	// 平台自动暂停或停用的原因：destination_not_public 或 circuit_exhausted；手动暂停时为空。
+	DisabledReason *string `json:"disabled_reason"`
+	// 停用时间；未停用时为空。
 	DisabledAt *time.Time `json:"disabled_at"`
+	// 熔断状态：closed 正常；open 连续失败后暂时不投；half_open 正在用一次请求试探恢复。
+	CircuitState WebhookCircuitState `json:"circuit_state"`
+	// 连续失败的请求次数，成功一次后清零。
+	ConsecutiveFailures int64 `json:"consecutive_failures"`
+	// 熔断恢复试探的时间；未熔断时为空。
+	CircuitOpenUntil *time.Time `json:"circuit_open_until"`
+	// 最近一次投递成功的时间。
+	LastSuccessAt *time.Time `json:"last_success_at"`
+	// 最近一次投递失败的时间。
+	LastFailureAt *time.Time `json:"last_failure_at"`
+	// 配置版本号，改配置、启停或轮换密钥时加 1。
+	ConfigVersion int64 `json:"config_version"`
+	// 签名密钥版本，新版本在前；不含密钥本身。
+	Secrets []WebhookSecretOut `json:"secrets"`
+	// 端点创建时间。
+	CreatedAt time.Time `json:"created_at"`
+	// 端点最后更新时间。
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
-type WebhookMutationOut struct {
-	// 保存后的 Webhook 配置。
-	Configuration WebhookConfigurationOut `json:"configuration"`
-	// 签名密钥，只在第一次配置时返回，请保存好；之后更新时为空。
-	Secret *Secret `json:"secret"`
-	// 这次返回的密钥版本；这次没有生成密钥时为空。
-	SecretVersion *int64 `json:"secret_version"`
+type WebhookEndpointPageOut struct {
+	// 当前分页的端点。
+	Items []WebhookEndpointOut `json:"items"`
+	// 端点总数。
+	Total int64 `json:"total"`
+	// 当前分页的偏移量。
+	Offset int64 `json:"offset"`
+	// 本次请求的数量上限。
+	Limit int64 `json:"limit"`
 }
 
-type WebhookSecretRotationOut struct {
-	// 轮换后的 Webhook 配置。
-	Configuration WebhookConfigurationOut `json:"configuration"`
-	// 新的签名密钥，用来校验收到的通知；请保存好，之后查不到。
+type WebhookEndpointReplayIn struct {
+	// 重放这个时间（含）之后创建的投递记录。
+	Since time.Time `json:"since"`
+	// 重放这个时间（不含）之前创建的投递记录。
+	Until time.Time `json:"until"`
+}
+
+type WebhookEndpointStatus string
+
+const (
+	WebhookEndpointStatusActive   WebhookEndpointStatus = "active"
+	WebhookEndpointStatusPaused   WebhookEndpointStatus = "paused"
+	WebhookEndpointStatusDisabled WebhookEndpointStatus = "disabled"
+)
+
+type WebhookEndpointUpdateIn struct {
+	// 新的端点名称；不改就不传。
+	Name *string `json:"name,omitempty"`
+	// 新的接收地址；不改就不传。
+	URL *string `json:"url,omitempty"`
+	// 新的端点说明；不改就不传。
+	Description *string `json:"description,omitempty"`
+	// 新的订阅事件列表，整体替换；不改就不传。
+	SubscribedEvents []string `json:"subscribed_events,omitempty"`
+}
+
+type WebhookEventTypeListOut struct {
+	// 可以订阅的全部事件类型。
+	Items []WebhookEventTypeOut `json:"items"`
+}
+
+type WebhookEventTypeOut struct {
+	// 事件类型，例如 training.task.succeeded。
+	EventType string `json:"event_type"`
+	// 事件载荷版本。
+	APIVersion int64 `json:"api_version"`
+	// 产生事件的模块。
+	Producer string `json:"producer"`
+	// 事件主体类型，对应信封里的 subject.type。
+	SubjectType string `json:"subject_type"`
+	// 事件含义说明。
+	Description string `json:"description"`
+	// 信封 data 字段的 JSON Schema。
+	DataJSONSchema map[string]any `json:"data_json_schema"`
+	// 信封 data 字段的示例。
+	ExampleData map[string]any `json:"example_data"`
+}
+
+type WebhookReplayBatchOut struct {
+	// 新建的重放投递记录，最多 100 条；只重放失败与重试用完的记录。
+	Items []WebhookDeliveryOut `json:"items"`
+}
+
+type WebhookSecretOut struct {
+	// 密钥版本号。
+	Version int64 `json:"version"`
+	// active 用于签名；retiring 在过渡期内同时签名；revoked 已吊销。
+	Status WebhookSecretStatus `json:"status"`
+	// 密钥字符串 SHA-256 的前 12 位，用来核对是哪把密钥。
+	Fingerprint string `json:"fingerprint"`
+	// 密钥生成时间。
+	CreatedAt time.Time `json:"created_at"`
+	// 过渡期结束时间；只有 retiring 时有值。
+	RetiresAt *time.Time `json:"retires_at"`
+	// 吊销时间；未吊销时为空。
+	RevokedAt *time.Time `json:"revoked_at"`
+}
+
+type WebhookSecretRotateIn struct {
+	// 旧密钥继续并行签名的小时数，0 到 168，默认 24；填 0 表示旧密钥立即吊销。
+	GracePeriodHours *int64 `json:"grace_period_hours,omitempty"`
+}
+
+type WebhookSecretRotatedOut struct {
+	// 轮换后的端点。
+	Endpoint WebhookEndpointOut `json:"endpoint"`
+	// 新的签名密钥，只在这次返回，请立即保存；以后查不到。
 	Secret Secret `json:"secret"`
 	// 新密钥的版本号。
 	SecretVersion int64 `json:"secret_version"`
+}
+
+type WebhookSecretStatus string
+
+const (
+	WebhookSecretStatusActive   WebhookSecretStatus = "active"
+	WebhookSecretStatusRetiring WebhookSecretStatus = "retiring"
+	WebhookSecretStatusRevoked  WebhookSecretStatus = "revoked"
+)
+
+type WebhookTestIn struct {
+	// 测试事件类型，默认 webhook.ping；也可以填已登记的事件类型，用它的示例数据发送。
+	EventType *string `json:"event_type,omitempty"`
+}
+
+type WebhookTestOut struct {
+	// 这次测试投递的记录 UUID。
+	DeliveryID string `json:"delivery_id"`
+	// 接收方是否返回了 2xx。
+	Succeeded bool `json:"succeeded"`
+	// 接收方返回的 HTTP 状态码；没连上时为空。
+	HTTPStatus *int64 `json:"http_status"`
+	// 请求耗时（毫秒）。
+	DurationMs int64 `json:"duration_ms"`
+	// 失败原因分类；成功时为空。
+	ErrorCode *string `json:"error_code"`
 }

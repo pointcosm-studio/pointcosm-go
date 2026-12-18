@@ -1,8 +1,8 @@
 {
   "artifacts": {
     "CHANGELOG.md": {
-      "sha256": "2ed0812e7ca4ea644ed82cbaa9b4e756b917efe2f5327de45071372c193b5b2d",
-      "size": 28409
+      "sha256": "bef4b182f70575a5d5f17fe7a2a8b66084d8fcfebf927ca95cefc253997a26cf",
+      "size": 30612
     },
     "contracts/auth/manifest.json": {
       "sha256": "c7139e356e3afafe4f5a80c1968e6132fc2f002f42477e10a301ed287829c3bb",
@@ -17,20 +17,20 @@
       "size": 637
     },
     "contracts/customer/manifest.json": {
-      "sha256": "ae331d83bfeb9ab90602b36809c1dc46499c6d764bdb9c758307babe8d68d110",
-      "size": 17310
+      "sha256": "75eeae72a96a6609918bb845c08b2df5323466d12bdaab527ab74d1492bfd4f5",
+      "size": 24302
     },
     "contracts/customer/openapi.json": {
-      "sha256": "2189fafd48dad3273969916abb2fe89309b7f8cad784f38256360a0e1925439a",
-      "size": 185894
+      "sha256": "e13dd7b830387f4d66365f5914232e193565ff8fb9a654436d0eca21c6bf4f39",
+      "size": 268412
     },
     "contracts/customer/provenance.json": {
-      "sha256": "4f83f82561bdcb0c0e1a8443b0be63c1f835f3f0ad82e0245d285a29d90f2283",
-      "size": 14140
+      "sha256": "38fd1b7bee1968afc4fca09e3d0fcdb6da54c7ac673469f9652f357a43a9cbf8",
+      "size": 18998
     },
     "docs/sdk-behavior-contract.md": {
-      "sha256": "5546d4dec256946d5d92719cb3952ec462d9bfb5e50b3bcf7eb2099c59060db1",
-      "size": 16097
+      "sha256": "5033c9f7c636b2b925aa17651e5eb3287c6018ac1f01c9e8030ee22f31322f2a",
+      "size": 17561
     },
     "fixtures/README.md": {
       "sha256": "403fad4217a7339e39856dad2c8075cab14feb49da6d429e060e7d3018d0ff0f",
@@ -69,16 +69,16 @@
       "size": 123
     },
     "schemas/sdk-operation-manifest.schema.json": {
-      "sha256": "63c58c36a83e7504b9a000ea9e7d7c09c27ae1c38693a92be39169d51792b343",
-      "size": 2445
+      "sha256": "a4ea99d0045feb9f5d47ceb8d069e7e1679f6b16ae7035b29aa719c1f34b71e5",
+      "size": 2455
     },
     "schemas/sensitive-fields.schema.json": {
       "sha256": "a14145f9e8001ae1d380d181d92722665b18701053807a7df19ca99de859a702",
       "size": 1179
     },
     "sensitive-fields.json": {
-      "sha256": "17ab945b6a9f96cd807276941936169a9c732ffe1e6d1ba75a81e36485f7de48",
-      "size": 2480
+      "sha256": "58c37625edb2509aa1b460531141aba629bf4a171624da70f06a4d7ce8a10da8",
+      "size": 3300
     }
   },
   "bundle_version": 1,
@@ -88,9 +88,9 @@
       "sha256": "ff17917c6ccab2fcf1cb6c2ee0392c2efea6dfca567d084a6434836c36c489cf"
     },
     "customer": {
-      "operation_count": 36,
-      "sha256": "2189fafd48dad3273969916abb2fe89309b7f8cad784f38256360a0e1925439a"
+      "operation_count": 50,
+      "sha256": "e13dd7b830387f4d66365f5914232e193565ff8fb9a654436d0eca21c6bf4f39"
     }
   },
-  "release_version": "0.17.0"
+  "release_version": "0.18.0"
 }

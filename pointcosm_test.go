@@ -134,8 +134,6 @@ func TestEveryManifestOperationIsExposedOnce(t *testing.T) {
 		func() error { _, err := client.Train.GetTask(ctx, "ID"); return err },
 		func() error { _, err := client.Train.CancelTask(ctx, "ID"); return err },
 		func() error { return client.Train.DeleteTask(ctx, "ID") },
-		func() error { _, err := client.Train.ListArtifacts(ctx, "ID", page); return err },
-		func() error { _, err := client.Train.CreateArtifactDownloadURL(ctx, "ID", "ID"); return err },
 		func() error {
 			_, err := client.Storage.CreateAsset(ctx, AssetCreateIn{ProductID: "ID", Name: "a"})
 			return err
@@ -150,6 +148,11 @@ func TestEveryManifestOperationIsExposedOnce(t *testing.T) {
 		func() error { _, err := client.Spaces.GetQuota(ctx); return err },
 		func() error { _, err := client.Spaces.ListSpaces(ctx, ListSpacesParams{}); return err },
 		func() error { _, err := client.Spaces.GetSpace(ctx, "ID"); return err },
+		func() error { _, err := client.Spaces.ListFiles(ctx, "ID"); return err },
+		func() error {
+			_, err := client.Spaces.CreateFileDownloadURL(ctx, "ID", SpaceFileDownloadIn{})
+			return err
+		},
 		func() error { _, err := client.Spaces.CreateAccessTicket(ctx, "ID", SpaceAccessTicketIn{}); return err },
 		func() error { _, err := client.Spaces.GetShare(ctx, "ID"); return err },
 		func() error { _, err := client.Webhooks.ListEventTypes(ctx); return err },
@@ -262,16 +265,19 @@ const room = `{"id":"r","space_id":"s","model_name":null,"status":"preparing","p
 "billing_started_at":null,"expires_at":null,"billing_ended_at":null,"end_reason":null,"max_viewers":5,
 "created_at":"2026-01-01T00:00:00Z","future_field":{"nested":true}}`
 
-func TestPipelineCodeTypedFieldsAndIdempotencyKey(t *testing.T) {
+func TestTaskSpaceIDTypedFieldsAndIdempotencyKey(t *testing.T) {
 	client, rt := harness(t, func(r recorded) (*http.Response, error) {
 		if r.Method == http.MethodGet {
-			return reply(200, ok(`{"task_id":"t","items":[],"total":0,"offset":0,"limit":100,"pipeline_code":"PP9-V3"}`))
+			return reply(200, ok(`{"id":"t","code":"T-1","status":"passed","product_id":"p","asset_id":"a",
+"input_validation_status":"passed","created_at":"2026-01-01T00:00:00Z","green_point_charge":null,
+"progress":{"current_milestone":"finalizing","preprocess":{"availability":"final","quality_level":"high","quality_message":"ok"}},
+"space_id":"s"}`))
 		}
 		return reply(200, ok(room))
 	}, Options{})
-	artifacts, err := client.Train.ListArtifacts(ctx, "t", PageParams{})
-	if err != nil || artifacts.PipelineCode == nil || *artifacts.PipelineCode != "PP9-V3" {
-		t.Fatalf("artifacts=%+v err=%v", artifacts, err)
+	task, err := client.Train.GetTask(ctx, "t")
+	if err != nil || task.SpaceID == nil || *task.SpaceID != "s" {
+		t.Fatalf("task=%+v err=%v", task, err)
 	}
 	in := StreamSessionCreateIn{SpaceID: "s", DurationHours: 1}
 	if _, err := client.LiveCosm.CreateRoom(ctx, in, ""); err != nil {
@@ -588,6 +594,11 @@ func TestRetryAppliesToSafeOperationsOnly(t *testing.T) {
 		t.Fatalf("create room: err=%v requests=%d", err, len(rt.requests))
 	}
 
+	download, rt := harness(t, flaky(unavailable, func() (*http.Response, error) { return reply(200, ok("{}")) }), retry)
+	if _, err := download.Spaces.CreateFileDownloadURL(ctx, "sp", SpaceFileDownloadIn{}); contractReason(err) != "invalid-envelope" || len(rt.requests) != 1 {
+		t.Fatalf("create file download URL: err=%v requests=%d", err, len(rt.requests))
+	}
+
 	exhausted, rt := harness(t, func(recorded) (*http.Response, error) { return unavailable() }, retry)
 	if _, err := exhausted.Train.ListTasks(ctx, ListTasksParams{}); contractReason(err) != "invalid-envelope" || len(rt.requests) != 3 {
 		t.Fatalf("exhausted: err=%v requests=%d", err, len(rt.requests))
@@ -719,32 +730,57 @@ func TestClientCredentialsErrors(t *testing.T) {
 	}
 }
 
-func TestSpaceAccessTicketSecretsAndInitialCameraTuple(t *testing.T) {
+func TestSpaceAccessTicketFilesSecretsAndInitialCameraTuple(t *testing.T) {
 	client, rt := harness(t, func(r recorded) (*http.Response, error) {
-		if r.Method == http.MethodGet {
+		switch {
+		case r.Method == http.MethodGet && r.Path == "/api/v1/spaces/sp":
 			return reply(200, ok(`{"id":"sp","code":"SP-1","ownership_state":"tenant_owned","origin_kind":"generated",
 "source_pipeline":"PP9","title":"Hall","status":"ready","format_version":"v8","entry_relative_key":"scene.pointcosm",
-"has_walk_mesh":true,"has_preview_pose":true,"has_poster":false,"revision":1,"etag":"W/\"1\"",
+"has_walk_mesh":true,"has_preview_pose":true,"current_version_no":2,"scene_up":"z_up","has_source_splat":true,
+"files":[{"role":"source_splat","format":"ply","relative_key":"model.ply","file_name":"model.ply","size_bytes":42,"content_type":"application/octet-stream"}],
+"has_poster":false,"revision":1,"etag":"W/\"1\"",
 "initial_camera":{"target":[1.5,-2,3.25],"yaw":0,"pitch":0.5,"distance":4,"fov":60,"upAxis":"+Z"},
 "created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}`))
+		case r.Method == http.MethodGet && r.Path == "/api/v1/spaces/sp/files":
+			return reply(200, ok(`{"space_id":"sp","version_no":2,"items":[
+{"role":"source_splat","format":"ply","relative_key":"model.ply","file_name":"model.ply","size_bytes":42,"content_type":"application/octet-stream","sha256":"abc"}]}`))
+		case r.Method == http.MethodPost && r.Path == "/api/v1/spaces/sp/files/download":
+			return reply(200, ok(`{"role":"source_splat","format":"ply","file_name":"model.ply","size_bytes":42,
+"content_type":"application/octet-stream","url":"`+sentinel+`","expires_at":"2026-01-01T00:00:00Z"}`))
 		}
 		return reply(200, ok(`{"pointcosm_url":"`+sentinel+`","walk_url":"`+sentinel+`","scene_manifest_url":null,
 "asset_urls":{},"download_url":"`+sentinel+`","expires_at":"2026-01-01T00:00:00Z"}`))
 	}, Options{})
 	space, err := client.Spaces.GetSpace(ctx, "sp")
-	if err != nil || space.InitialCamera == nil || space.InitialCamera.Target != [3]float64{1.5, -2, 3.25} {
+	if err != nil || space.InitialCamera == nil || space.InitialCamera.Target != [3]float64{1.5, -2, 3.25} ||
+		space.CurrentVersionNo == nil || *space.CurrentVersionNo != 2 || space.SceneUp == nil || *space.SceneUp != "z_up" ||
+		space.HasSourceSplat == nil || !*space.HasSourceSplat || len(space.Files) != 1 || space.Files[0].Role != "source_splat" {
 		t.Fatalf("unexpected space: %+v err=%v", space, err)
+	}
+	files, err := client.Spaces.ListFiles(ctx, "sp")
+	if err != nil || files.VersionNo != 2 || len(files.Items) != 1 || files.Items[0].FileName != "model.ply" {
+		t.Fatalf("unexpected space files: %+v err=%v", files, err)
+	}
+	download, err := client.Spaces.CreateFileDownloadURL(ctx, "sp", SpaceFileDownloadIn{
+		Role:        Ptr("source_splat"),
+		RelativeKey: Ptr("model.ply"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rt.requests[2].Body != `{"role":"source_splat","relative_key":"model.ply"}` || download.URL.Reveal() != sentinel {
+		t.Fatalf("unexpected download: %+v", download)
 	}
 	ticket, err := client.Spaces.CreateAccessTicket(ctx, "sp", SpaceAccessTicketIn{IncludeDownload: Ptr(true)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rt.requests[1].Body != `{"include_download":true}` || ticket.PointcosmURL.Reveal() != sentinel ||
+	if rt.requests[3].Body != `{"include_download":true}` || ticket.PointcosmURL.Reveal() != sentinel ||
 		ticket.DownloadURL == nil || ticket.DownloadURL.Reveal() != sentinel {
 		t.Fatalf("unexpected ticket: %+v", ticket)
 	}
-	if out := rendered(ticket, *ticket); strings.Contains(out, sentinel) {
-		t.Fatalf("ticket secret leaked: %s", out)
+	if out := rendered(download, *download, download.URL, ticket, *ticket); strings.Contains(out, sentinel) {
+		t.Fatalf("space secret leaked: %s", out)
 	}
 }
 

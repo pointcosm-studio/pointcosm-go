@@ -18,7 +18,7 @@ import (
 
 const (
 	// Version is the SDK version.
-	Version   = "0.3.0"
+	Version   = "0.4.0"
 	userAgent = "pointcosm-go/" + Version
 
 	maxResponseBytes = 1 << 20

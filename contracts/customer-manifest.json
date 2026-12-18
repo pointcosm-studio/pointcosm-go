@@ -1,6 +1,6 @@
 {
   "contract_role": "customer",
-  "contract_sha256": "e13dd7b830387f4d66365f5914232e193565ff8fb9a654436d0eca21c6bf4f39",
+  "contract_sha256": "df65c240e042a13ef7b77b58593fdb4f74e1b80fcfe5d4b071bd114e961a7622",
   "manifest_version": 1,
   "operation_count": 50,
   "operations": [
@@ -47,6 +47,36 @@
       "sdk_identity": "spaces.spaces.create_access_ticket",
       "sensitive_request": false,
       "sensitive_response": true,
+      "stability": "preview"
+    },
+    {
+      "http_method": "POST",
+      "namespace": "spaces",
+      "operation": "create_download_url",
+      "operation_id": "spaces_files_create_download_url",
+      "path": "/api/v1/spaces/{space_id}/files/download",
+      "request_schema": "SpaceFileDownloadIn",
+      "resource": "files",
+      "response_schema": "SpaceFileDownloadOut",
+      "retry": "never",
+      "sdk_identity": "spaces.files.create_download_url",
+      "sensitive_request": false,
+      "sensitive_response": true,
+      "stability": "preview"
+    },
+    {
+      "http_method": "GET",
+      "namespace": "spaces",
+      "operation": "list",
+      "operation_id": "spaces_files_list",
+      "path": "/api/v1/spaces/{space_id}/files",
+      "request_schema": null,
+      "resource": "files",
+      "response_schema": "SpaceFileListOut",
+      "retry": "safe",
+      "sdk_identity": "spaces.files.list",
+      "sensitive_request": false,
+      "sensitive_response": false,
       "stability": "preview"
     },
     {
@@ -378,36 +408,6 @@
       "sensitive_request": false,
       "sensitive_response": false,
       "stability": "preview"
-    },
-    {
-      "http_method": "GET",
-      "namespace": "train",
-      "operation": "create_download_url",
-      "operation_id": "train_artifacts_create_download_url",
-      "path": "/api/v1/tasks/{id}/artifacts/{artifact_id}/download",
-      "request_schema": null,
-      "resource": "artifacts",
-      "response_schema": "ArtifactDownloadOut",
-      "retry": "never",
-      "sdk_identity": "train.artifacts.create_download_url",
-      "sensitive_request": false,
-      "sensitive_response": true,
-      "stability": "stable"
-    },
-    {
-      "http_method": "GET",
-      "namespace": "train",
-      "operation": "list",
-      "operation_id": "train_artifacts_list",
-      "path": "/api/v1/tasks/{id}/artifacts",
-      "request_schema": null,
-      "resource": "artifacts",
-      "response_schema": "ArtifactListOut",
-      "retry": "safe",
-      "sdk_identity": "train.artifacts.list",
-      "sensitive_request": false,
-      "sensitive_response": false,
-      "stability": "stable"
     },
     {
       "http_method": "POST",

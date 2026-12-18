@@ -16,51 +16,6 @@ type AdmissionReasonOut struct {
 	Message string `json:"message"`
 }
 
-// A short-lived URL issued after a successful artifact download check.
-type ArtifactDownloadOut struct {
-	// 短期有效的 OSS 下载地址。
-	URL Secret `json:"url"`
-}
-
-type ArtifactListOut struct {
-	// 当前分页返回的资源列表。
-	Items []ArtifactOut `json:"items"`
-	// 符合查询条件的资源总数。
-	Total int64 `json:"total"`
-	// 当前分页相对结果集起点的偏移量。
-	Offset int64 `json:"offset"`
-	// 本次请求允许返回的最大记录数。
-	Limit int64 `json:"limit"`
-	// 产物所属 Task UUID。
-	TaskID string `json:"task_id"`
-	// 产出这些产物的管线定义编号，例如 PP9-V3；无法确定时为空。
-	PipelineCode *string `json:"pipeline_code"`
-}
-
-type ArtifactOut struct {
-	// Artifact 的稳定唯一标识；历史身份原样保留。
-	ArtifactID string `json:"artifact_id"`
-	// 统一的客户输出文件。
-	// Always file.
-	Kind string `json:"kind"`
-	// 客户可见的文件名；新文件为直属相对键。
-	Name string `json:"name"`
-	// 产物对象大小，单位 byte，允许零字节。
-	SizeBytes int64 `json:"size_bytes"`
-	// 签发下载地址的接口路径；受频率限制，不限次数。
-	DownloadURL string `json:"download_url"`
-	// 累计下载次数（同一文件短时间内重复签发只计一次）。
-	DownloadCount int64 `json:"download_count"`
-	// 固定为 -1，表示不限下载次数；保留字段兼容既有 SDK。
-	MaxDownloads int64 `json:"max_downloads"`
-	// 产物所在的 Asset 通用标识；历史报告为空。
-	AssetID *string `json:"asset_id"`
-	// 产物在该 Asset 封存清单中的相对键；历史报告为空。
-	Key *string `json:"key"`
-	// 文件是否为已封存可用的 PointCosm v8 空间场景（成功任务会自动沉淀为 Space 空间资产）。
-	StreamRegisterable bool `json:"stream_registerable"`
-}
-
 // 088 T037 / compatibility.md §5: 本地适用性评估通过后实时复核 netdisk 训练资格。
 type AssetAdmissionOut struct {
 	// 做预检的素材 UUID。
@@ -570,14 +525,67 @@ type SpaceAccessTicketOut struct {
 	PointcosmURL Secret `json:"pointcosm_url"`
 	// 漫游碰撞网格 CDN 签名 URL；空间不含碰撞网格时为空。
 	WalkURL *Secret `json:"walk_url"`
-	// 多文件场景清单 CDN 签名 URL；单文件 v8 场景为空。
+	// 训练产出的初始预览位姿 JSON CDN 签名 URL；不含伴随位姿时为空。
 	SceneManifestURL *Secret `json:"scene_manifest_url"`
 	// 附加场景资源相对键到 CDN 签名 URL 的映射表。
 	AssetUrls map[string]string `json:"asset_urls"`
-	// 主场景文件附件下载签名 URL；未请求下载时为空。
+	// 已弃用：历史兼容的流式主场景 CDN URL；请改用空间文件下载接口获取附件下载直链。
 	DownloadURL *Secret `json:"download_url"`
 	// 本次访问票据中各签名 URL 的最早失效时间。
 	ExpiresAt time.Time `json:"expires_at"`
+}
+
+type SpaceFileDownloadIn struct {
+	// 请求下载的空间文件角色（如 stream_scene 下载 .pointcosm，source_splat 下载 .ply）。
+	// One of: stream_scene, walk_mesh, preview_pose, source_splat, report, attachment.
+	Role *string `json:"role,omitempty"`
+	// 当同一角色存在多个文件时按相对路径精确指定；单实例角色可省略。
+	RelativeKey *string `json:"relative_key,omitempty"`
+}
+
+type SpaceFileDownloadOut struct {
+	// 本次签发下载的空间文件角色。
+	// One of: stream_scene, walk_mesh, preview_pose, source_splat, report, attachment.
+	Role string `json:"role"`
+	// 本次签发下载的文件格式标识。
+	Format string `json:"format"`
+	// 服务端写入 Content-Disposition 附件头的下载文件名。
+	FileName string `json:"file_name"`
+	// 文件字节大小。
+	SizeBytes int64 `json:"size_bytes"`
+	// 文件标准 MIME 类型。
+	ContentType string `json:"content_type"`
+	// 带附件响应头的短期预签名下载直链。
+	URL Secret `json:"url"`
+	// 预签名下载直链过期时间（UTC）。
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+type SpaceFileListOut struct {
+	// 空间资产 UUID。
+	SpaceID string `json:"space_id"`
+	// 当前返回的空间内容版本号。
+	VersionNo int64 `json:"version_no"`
+	// 该版本可交付的空间文件表示列表。
+	Items []SpaceFileOut `json:"items"`
+}
+
+type SpaceFileOut struct {
+	// 三维表示角色（如 stream_scene 或 source_splat）。
+	// One of: stream_scene, walk_mesh, preview_pose, source_splat, report, attachment.
+	Role string `json:"role"`
+	// 文件格式标识（如 pointcosm_v8、ply、walk_bin、preview_json、png）。
+	Format string `json:"format"`
+	// 文件在封存文件集内的相对路径。
+	RelativeKey string `json:"relative_key"`
+	// 文件展示名称。
+	FileName string `json:"file_name"`
+	// 文件字节大小。
+	SizeBytes int64 `json:"size_bytes"`
+	// 文件标准 MIME 类型。
+	ContentType string `json:"content_type"`
+	// 可选内容 SHA-256 十六进制摘要。
+	Sha256 *string `json:"sha256"`
 }
 
 // 3D 空间视口初始相机视角参数。
@@ -652,6 +660,14 @@ type SpaceOut struct {
 	HasPreviewPose bool `json:"has_preview_pose"`
 	// 空间文件集总字节数；尚未封存完成时为空。
 	LogicalBytes *int64 `json:"logical_bytes"`
+	// 当前生效的空间内容版本号。
+	CurrentVersionNo *int64 `json:"current_version_no"`
+	// 三维场景坐标朝上轴事实（如 z_up 或 y_up）；未知时为空。
+	SceneUp *string `json:"scene_up"`
+	// 空间是否持有可下载的高精点云母版（如 model.ply）。
+	HasSourceSplat *bool `json:"has_source_splat"`
+	// 当前版本可交付的空间多格式文件表示清单。
+	Files []SpaceFileOut `json:"files"`
 	// 来源训练任务实际结算消耗的绿点；外部空间或未结算时为空。
 	ConsumedPoints *int64 `json:"consumed_points"`
 	// 空间是否已配置封面图片。
@@ -1031,6 +1047,8 @@ type TaskDetailOut struct {
 	TrainingStartedAt *time.Time `json:"training_started_at"`
 	// Worker summary 上报的实际训练结束时间。
 	TrainingFinishedAt *time.Time `json:"training_finished_at"`
+	// 任务自动沉淀生成的空间资产 UUID；未生成或空间已删除时为空。
+	SpaceID *string `json:"space_id"`
 	// 从 OSS summary.json 提取的客户安全摘要。
 	Summary *TaskSummaryOut `json:"summary"`
 	// 仅由终态强因果引用投影的客户安全失败；无法确定时为 null。
@@ -1129,6 +1147,8 @@ type TaskListItem struct {
 	TrainingStartedAt *time.Time `json:"training_started_at"`
 	// Worker summary 上报的实际训练结束时间。
 	TrainingFinishedAt *time.Time `json:"training_finished_at"`
+	// 任务自动沉淀生成的空间资产 UUID；未生成或空间已删除时为空。
+	SpaceID *string `json:"space_id"`
 }
 
 type TaskListOut struct {

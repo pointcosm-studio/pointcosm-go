@@ -1,8 +1,8 @@
 {
   "artifacts": {
     "CHANGELOG.md": {
-      "sha256": "bef4b182f70575a5d5f17fe7a2a8b66084d8fcfebf927ca95cefc253997a26cf",
-      "size": 30612
+      "sha256": "e68e00c35d4db7f211dc48f1319e2db1f309950bd82dccfe3887bcb4393f3e7f",
+      "size": 32118
     },
     "contracts/auth/manifest.json": {
       "sha256": "c7139e356e3afafe4f5a80c1968e6132fc2f002f42477e10a301ed287829c3bb",
@@ -17,20 +17,20 @@
       "size": 637
     },
     "contracts/customer/manifest.json": {
-      "sha256": "75eeae72a96a6609918bb845c08b2df5323466d12bdaab527ab74d1492bfd4f5",
-      "size": 24302
+      "sha256": "7bb8c0b64146a1dc2d2bc2a77324ab005fa479691e0de667cf93ed8a3ff63175",
+      "size": 24298
     },
     "contracts/customer/openapi.json": {
-      "sha256": "e13dd7b830387f4d66365f5914232e193565ff8fb9a654436d0eca21c6bf4f39",
-      "size": 268412
+      "sha256": "df65c240e042a13ef7b77b58593fdb4f74e1b80fcfe5d4b071bd114e961a7622",
+      "size": 269652
     },
     "contracts/customer/provenance.json": {
-      "sha256": "38fd1b7bee1968afc4fca09e3d0fcdb6da54c7ac673469f9652f357a43a9cbf8",
-      "size": 18998
+      "sha256": "67b5b6abba20d053138d33e32399ff5a39dd3ea4fe4da3c5175c5b465bd6c9a1",
+      "size": 18286
     },
     "docs/sdk-behavior-contract.md": {
-      "sha256": "5033c9f7c636b2b925aa17651e5eb3287c6018ac1f01c9e8030ee22f31322f2a",
-      "size": 17561
+      "sha256": "5ad2960e509849d294e6f94c2edea74109dd229e818017bcb85d36c6cb4fd85f",
+      "size": 17938
     },
     "fixtures/README.md": {
       "sha256": "403fad4217a7339e39856dad2c8075cab14feb49da6d429e060e7d3018d0ff0f",
@@ -77,8 +77,8 @@
       "size": 1179
     },
     "sensitive-fields.json": {
-      "sha256": "58c37625edb2509aa1b460531141aba629bf4a171624da70f06a4d7ce8a10da8",
-      "size": 3300
+      "sha256": "3b4d50538924ea4278837f4a403b8020df8f29dc5d4c7078739b05d5a03ea567",
+      "size": 3314
     }
   },
   "bundle_version": 1,
@@ -89,8 +89,8 @@
     },
     "customer": {
       "operation_count": 50,
-      "sha256": "e13dd7b830387f4d66365f5914232e193565ff8fb9a654436d0eca21c6bf4f39"
+      "sha256": "df65c240e042a13ef7b77b58593fdb4f74e1b80fcfe5d4b071bd114e961a7622"
     }
   },
-  "release_version": "0.18.0"
+  "release_version": "0.19.0"
 }

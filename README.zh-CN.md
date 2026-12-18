@@ -7,7 +7,7 @@ PointCosm 客户 API 的官方 Go SDK。[English](README.md)
   `Spaces` 与 `LiveCosm`。
 - 可并发使用。每个调用都接收 `context.Context`。
 
-状态：0.3.0，早期版本。1.0 之前接口可能调整。
+状态：0.4.0，早期版本。1.0 之前接口可能调整。
 
 ## 使用
 
@@ -55,9 +55,9 @@ client, err := pointcosm.New(accessToken, pointcosm.Options{BaseURL: "https://ap
 
 | 命名空间 | 方法 |
 |---|---|
-| `client.Train` | `ListProducts`、`GetProduct`、`PreflightInput`、`CreateTask`、`ListTasks`、`GetTask`、`CancelTask`、`DeleteTask`、`ListArtifacts`、`CreateArtifactDownloadURL` |
+| `client.Train` | `ListProducts`、`GetProduct`、`PreflightInput`、`CreateTask`、`ListTasks`、`GetTask`、`CancelTask`、`DeleteTask` |
 | `client.Storage` | `CreateAsset`、`ListAssets`、`CreateAssetCredentials`、`CompleteAssetUpload`、`GetAsset`、`ListAssetFiles`、`CheckAssetAdmission`、`DeleteAsset` |
-| `client.Spaces`（预览） | `GetQuota`、`ListSpaces`、`GetSpace`、`CreateAccessTicket`、`GetShare` |
+| `client.Spaces`（预览） | `GetQuota`、`ListSpaces`、`GetSpace`、`ListFiles`、`CreateFileDownloadURL`、`CreateAccessTicket`、`GetShare` |
 | `client.Webhooks` | `ListEventTypes`、`ListEndpoints`、`CreateEndpoint`、`GetEndpoint`、`UpdateEndpoint`、`DeleteEndpoint`、`PauseEndpoint`、`ResumeEndpoint`、`RotateSecret`、`RevokeSecret`、`TestEndpoint`、`ReplayEndpoint`、`ListDeliveries`、`GetDelivery`、`ReplayDelivery` |
 | `client.Billing` | `GetGreenPointAccount`、`ListGreenPointLedger` |
 | `client.LiveCosm`（预览） | `GetConfig`、`CreateRoom`、`ListRooms`、`GetRoom`、`StopRoom`、`CreateGuestLink`、`CreateHostLink`、`ListMembers`、`ListVisitors`、`RemoveMember` |
@@ -81,12 +81,13 @@ client, err := pointcosm.New(accessToken, pointcosm.Options{BaseURL: "https://ap
 `client.Spaces` 与 `client.LiveCosm` 的接口可能在次版本中调整。
 
 ```go
-spaces, err := client.Spaces.ListSpaces(ctx, pointcosm.ListSpacesParams{
-	SourceTaskID: taskID,
-	Status:       "ready",
+task, err := client.Train.GetTask(ctx, taskID)
+files, err := client.Spaces.ListFiles(ctx, *task.SpaceID)
+download, err := client.Spaces.CreateFileDownloadURL(ctx, *task.SpaceID, pointcosm.SpaceFileDownloadIn{
+	Role: pointcosm.Ptr(files.Items[0].Role),
 })
 room, err := client.LiveCosm.CreateRoom(ctx,
-	pointcosm.StreamSessionCreateIn{SpaceID: spaces.Items[0].ID, DurationHours: 1},
+	pointcosm.StreamSessionCreateIn{SpaceID: *task.SpaceID, DurationHours: 1},
 	idempotencyKey,
 )
 ```
@@ -134,8 +135,8 @@ room, err := client.LiveCosm.CreateRoom(ctx,
 
 ## 合同
 
-固定在 `pointcosm-sdk-contracts` 提交 `081e60ba1ef7dd6003a56d1514c8ebe4f135984d`、bundle
-`0.18.0`，同样的值以 `pointcosm.Contract` 导出。类型由 `internal/gen` 生成。构建过程不会从网络
+固定在 `pointcosm-sdk-contracts` 提交 `df1f2cd60a7fd5fd073c58bbe28285b81cea311f`、bundle
+`0.19.0`，同样的值以 `pointcosm.Contract` 导出。类型由 `internal/gen` 生成。构建过程不会从网络
 获取合同。
 
 ```sh

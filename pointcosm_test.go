@@ -159,7 +159,10 @@ func TestEveryManifestOperationIsExposedOnce(t *testing.T) {
 			return err
 		},
 		func() error { _, err := client.Webhooks.GetEndpoint(ctx, "ID"); return err },
-		func() error { _, err := client.Webhooks.UpdateEndpoint(ctx, "ID", WebhookEndpointUpdateIn{}); return err },
+		func() error {
+			_, err := client.Webhooks.UpdateEndpoint(ctx, "ID", WebhookEndpointUpdateIn{})
+			return err
+		},
 		func() error { return client.Webhooks.DeleteEndpoint(ctx, "ID") },
 		func() error { _, err := client.Webhooks.PauseEndpoint(ctx, "ID"); return err },
 		func() error { _, err := client.Webhooks.ResumeEndpoint(ctx, "ID"); return err },

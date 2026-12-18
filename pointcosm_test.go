@@ -123,6 +123,10 @@ func TestEveryManifestOperationIsExposedOnce(t *testing.T) {
 		func() error { _, err := client.Train.ListProducts(ctx, page); return err },
 		func() error { _, err := client.Train.GetProduct(ctx, "ID"); return err },
 		func() error {
+			_, err := client.Train.PreflightInput(ctx, "ID", InputPreflightIn{Files: []InputPreflightFile{{Path: "a.jpg", SizeBytes: 1}}})
+			return err
+		},
+		func() error {
 			_, err := client.Train.CreateTask(ctx, TaskCreateIn{ProductID: "ID", AssetID: "ID"})
 			return err
 		},
@@ -143,24 +147,43 @@ func TestEveryManifestOperationIsExposedOnce(t *testing.T) {
 		func() error { _, err := client.Storage.ListAssetFiles(ctx, "ID", page); return err },
 		func() error { _, err := client.Storage.CheckAssetAdmission(ctx, "ID", "ID"); return err },
 		func() error { return client.Storage.DeleteAsset(ctx, "ID") },
-		func() error { _, err := client.Webhooks.GetConfiguration(ctx); return err },
+		func() error { _, err := client.Spaces.GetQuota(ctx); return err },
+		func() error { _, err := client.Spaces.ListSpaces(ctx, ListSpacesParams{}); return err },
+		func() error { _, err := client.Spaces.GetSpace(ctx, "ID"); return err },
+		func() error { _, err := client.Spaces.CreateAccessTicket(ctx, "ID", SpaceAccessTicketIn{}); return err },
+		func() error { _, err := client.Spaces.GetShare(ctx, "ID"); return err },
+		func() error { _, err := client.Webhooks.ListEventTypes(ctx); return err },
+		func() error { _, err := client.Webhooks.ListEndpoints(ctx, page); return err },
 		func() error {
-			_, err := client.Webhooks.UpdateConfiguration(ctx, WebhookConfigurationIn{URL: "https://hooks.example.com"})
+			_, err := client.Webhooks.CreateEndpoint(ctx, WebhookEndpointCreateIn{Name: "h", URL: "https://hooks.example.com"})
 			return err
 		},
-		func() error { _, err := client.Webhooks.DisableConfiguration(ctx); return err },
-		func() error { _, err := client.Webhooks.RotateSecret(ctx); return err },
+		func() error { _, err := client.Webhooks.GetEndpoint(ctx, "ID"); return err },
+		func() error {
+			_, err := client.Webhooks.UpdateEndpoint(ctx, "ID", WebhookEndpointUpdateIn{})
+			return err
+		},
+		func() error { return client.Webhooks.DeleteEndpoint(ctx, "ID") },
+		func() error { _, err := client.Webhooks.PauseEndpoint(ctx, "ID"); return err },
+		func() error { _, err := client.Webhooks.ResumeEndpoint(ctx, "ID"); return err },
+		func() error { _, err := client.Webhooks.RotateSecret(ctx, "ID", WebhookSecretRotateIn{}); return err },
+		func() error { _, err := client.Webhooks.RevokeSecret(ctx, "ID", 1); return err },
+		func() error { _, err := client.Webhooks.TestEndpoint(ctx, "ID", WebhookTestIn{}); return err },
+		func() error {
+			_, err := client.Webhooks.ReplayEndpoint(ctx, "ID", WebhookEndpointReplayIn{
+				Since: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+				Until: time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC),
+			})
+			return err
+		},
+		func() error { _, err := client.Webhooks.ListDeliveries(ctx, ListWebhookDeliveriesParams{}); return err },
+		func() error { _, err := client.Webhooks.GetDelivery(ctx, "ID"); return err },
+		func() error { _, err := client.Webhooks.ReplayDelivery(ctx, "ID"); return err },
 		func() error { _, err := client.Billing.GetGreenPointAccount(ctx); return err },
 		func() error { _, err := client.Billing.ListGreenPointLedger(ctx, page); return err },
 		func() error { _, err := client.LiveCosm.GetConfig(ctx); return err },
-		func() error { _, err := client.LiveCosm.ListScenes(ctx, page); return err },
 		func() error {
-			_, err := client.LiveCosm.RegisterScene(ctx, StreamModelRegisterIn{AssetID: "ID", Key: "scene.pointcosm", Source: "PP9-V3"})
-			return err
-		},
-		func() error { return client.LiveCosm.RevokeScene(ctx, "ID") },
-		func() error {
-			_, err := client.LiveCosm.CreateRoom(ctx, StreamSessionCreateIn{ModelID: "ID", DurationHours: 1}, "")
+			_, err := client.LiveCosm.CreateRoom(ctx, StreamSessionCreateIn{SpaceID: "ID", DurationHours: 1}, "")
 			return err
 		},
 		func() error { _, err := client.LiveCosm.ListRooms(ctx, ListRoomsParams{}); return err },
@@ -191,7 +214,13 @@ func TestEveryManifestOperationIsExposedOnce(t *testing.T) {
 	parameter := regexp.MustCompile(`\{\w+\}`)
 	var want, got []string
 	for _, op := range manifest.Operations {
-		want = append(want, op.Method+" "+parameter.ReplaceAllString(op.Path, "ID"))
+		replaced := parameter.ReplaceAllStringFunc(op.Path, func(match string) string {
+			if match == "{version}" {
+				return "1"
+			}
+			return "ID"
+		})
+		want = append(want, op.Method+" "+replaced)
 	}
 	for _, r := range rt.requests {
 		got = append(got, r.Method+" "+r.Path)
@@ -228,7 +257,7 @@ func TestRequestCarriesBearerQueryAndNoAcceptLanguageByDefault(t *testing.T) {
 	}
 }
 
-const room = `{"id":"r","model_id":"s","model_name":null,"status":"preparing","preparing_hint":null,
+const room = `{"id":"r","space_id":"s","model_name":null,"status":"preparing","preparing_hint":null,
 "duration_hours":1,"hourly_points":100,"viewer_hourly_points":10,"prepaid_points":100,"viewer_seconds":0,
 "billing_started_at":null,"expires_at":null,"billing_ended_at":null,"end_reason":null,"max_viewers":5,
 "created_at":"2026-01-01T00:00:00Z","future_field":{"nested":true}}`
@@ -244,7 +273,7 @@ func TestPipelineCodeTypedFieldsAndIdempotencyKey(t *testing.T) {
 	if err != nil || artifacts.PipelineCode == nil || *artifacts.PipelineCode != "PP9-V3" {
 		t.Fatalf("artifacts=%+v err=%v", artifacts, err)
 	}
-	in := StreamSessionCreateIn{ModelID: "s", DurationHours: 1}
+	in := StreamSessionCreateIn{SpaceID: "s", DurationHours: 1}
 	if _, err := client.LiveCosm.CreateRoom(ctx, in, ""); err != nil {
 		t.Fatal(err)
 	}
@@ -260,7 +289,7 @@ func TestPipelineCodeTypedFieldsAndIdempotencyKey(t *testing.T) {
 		t.Fatal("idempotency key sent without a value")
 	}
 	if rt.requests[2].Header.Get("Idempotency-Key") != "order-0123456789abcdef" ||
-		rt.requests[2].Body != `{"model_id":"s","duration_hours":1}` {
+		rt.requests[2].Body != `{"space_id":"s","duration_hours":1}` {
 		t.Fatalf("unexpected request: %+v", rt.requests[2])
 	}
 }
@@ -555,7 +584,7 @@ func TestRetryAppliesToSafeOperationsOnly(t *testing.T) {
 	}
 
 	create, rt := harness(t, flaky(unavailable, func() (*http.Response, error) { return reply(200, ok(room)) }), retry)
-	if _, err := create.LiveCosm.CreateRoom(ctx, StreamSessionCreateIn{ModelID: "s", DurationHours: 1}, ""); contractReason(err) != "invalid-envelope" || len(rt.requests) != 1 {
+	if _, err := create.LiveCosm.CreateRoom(ctx, StreamSessionCreateIn{SpaceID: "s", DurationHours: 1}, ""); contractReason(err) != "invalid-envelope" || len(rt.requests) != 1 {
 		t.Fatalf("create room: err=%v requests=%d", err, len(rt.requests))
 	}
 
@@ -687,6 +716,35 @@ func TestClientCredentialsErrors(t *testing.T) {
 		if err := client.Train.DeleteTask(ctx, "a"); !errors.As(err, &target) {
 			t.Errorf("%s: got %v", name, err)
 		}
+	}
+}
+
+func TestSpaceAccessTicketSecretsAndInitialCameraTuple(t *testing.T) {
+	client, rt := harness(t, func(r recorded) (*http.Response, error) {
+		if r.Method == http.MethodGet {
+			return reply(200, ok(`{"id":"sp","code":"SP-1","ownership_state":"tenant_owned","origin_kind":"generated",
+"source_pipeline":"PP9","title":"Hall","status":"ready","format_version":"v8","entry_relative_key":"scene.pointcosm",
+"has_walk_mesh":true,"has_preview_pose":true,"has_poster":false,"revision":1,"etag":"W/\"1\"",
+"initial_camera":{"target":[1.5,-2,3.25],"yaw":0,"pitch":0.5,"distance":4,"fov":60,"upAxis":"+Z"},
+"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z"}`))
+		}
+		return reply(200, ok(`{"pointcosm_url":"`+sentinel+`","walk_url":"`+sentinel+`","scene_manifest_url":null,
+"asset_urls":{},"download_url":"`+sentinel+`","expires_at":"2026-01-01T00:00:00Z"}`))
+	}, Options{})
+	space, err := client.Spaces.GetSpace(ctx, "sp")
+	if err != nil || space.InitialCamera == nil || space.InitialCamera.Target != [3]float64{1.5, -2, 3.25} {
+		t.Fatalf("unexpected space: %+v err=%v", space, err)
+	}
+	ticket, err := client.Spaces.CreateAccessTicket(ctx, "sp", SpaceAccessTicketIn{IncludeDownload: Ptr(true)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rt.requests[1].Body != `{"include_download":true}` || ticket.PointcosmURL.Reveal() != sentinel ||
+		ticket.DownloadURL == nil || ticket.DownloadURL.Reveal() != sentinel {
+		t.Fatalf("unexpected ticket: %+v", ticket)
+	}
+	if out := rendered(ticket, *ticket); strings.Contains(out, sentinel) {
+		t.Fatalf("ticket secret leaked: %s", out)
 	}
 }
 

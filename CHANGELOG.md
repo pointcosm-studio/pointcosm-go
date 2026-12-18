@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0 - Unreleased
+
+- Refresh to contract bundle `0.18.0` (`pointcosm-sdk-contracts` revision
+  `081e60ba1ef7dd6003a56d1514c8ebe4f135984d`), with 50 operations (Train Customer API 0.15.0).
+- **Breaking:** LiveCosm scene registration (`ListScenes`, `RegisterScene`, `RevokeScene` and
+  `StreamModel*` types) is removed. `StreamSessionCreateIn` and `StreamSessionOut` replace `ModelID`
+  with `SpaceID`; query spaces via `client.Spaces.ListSpaces` (`SourceTaskID`) before calling
+  `LiveCosm.CreateRoom`.
+- **Breaking:** Single-endpoint `Webhooks` methods (`GetConfiguration`, `UpdateConfiguration`,
+  `DisableConfiguration`, `RotateSecret`) are replaced by the 15 multi-endpoint methods
+  (`ListEventTypes`, `ListEndpoints`, `CreateEndpoint`, `GetEndpoint`, `UpdateEndpoint`,
+  `DeleteEndpoint`, `PauseEndpoint`, `ResumeEndpoint`, `RotateSecret`, `RevokeSecret`,
+  `TestEndpoint`, `ReplayEndpoint`, `ListDeliveries`, `GetDelivery`, `ReplayDelivery`).
+- Add preview `client.Spaces` (`GetQuota`, `ListSpaces`, `GetSpace`, `CreateAccessTicket`,
+  `GetShare`), wrapping signed URLs in `SpaceAccessTicketOut` as `Secret`.
+- Add `Train.PreflightInput(ctx, productID, in)` and optional `idempotencyKey` support on
+  `Train.CreateTask(ctx, in, idempotencyKey...)`.
+
 ## 0.2.0 - 2026-12-06
 
 - Refresh to contract bundle `0.17.0` (`pointcosm-sdk-contracts` revision

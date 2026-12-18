@@ -1,7 +1,7 @@
 // Package pointcosm is the official Go SDK for the PointCosm customer API.
 //
 // Create a client with [New] or [NewFromClientCredentials], then call operations through
-// its Train, Storage, Webhooks, Billing and LiveCosm fields. Every operation takes a
+// its Train, Storage, Spaces, Webhooks, Billing and LiveCosm fields. Every operation takes a
 // context and returns the decoded data of the response envelope.
 //
 // The package has no dependencies outside the standard library.
@@ -45,15 +45,18 @@ type Options struct {
 
 // Client is a PointCosm customer API client. It is safe for concurrent use.
 type Client struct {
-	// Train covers products, training tasks and their output files.
+	// Train covers products, preflight checks, training tasks and their output files.
 	Train *TrainAPI
 	// Storage covers input assets. Creation is direct-upload only.
 	Storage *StorageAPI
-	// Webhooks covers the webhook configuration and signing-secret rotation.
+	// Spaces covers read-only 3D spaces, quota, share summary and temporary access tickets.
+	// Preview: it may change in a minor release.
+	Spaces *SpacesAPI
+	// Webhooks covers multi-endpoint webhook management, secret rotation and delivery logs.
 	Webhooks *WebhooksAPI
 	// Billing covers the green-point account and ledger (read-only).
 	Billing *BillingAPI
-	// LiveCosm covers scenes and rooms. Preview: it may change in a minor release.
+	// LiveCosm covers streaming rooms backed by 3D spaces. Preview: it may change in a minor release.
 	LiveCosm *LiveCosmAPI
 
 	transport *transport
@@ -108,6 +111,7 @@ func newClient(t *transport) *Client {
 	return &Client{
 		Train:     &TrainAPI{t},
 		Storage:   &StorageAPI{t},
+		Spaces:    &SpacesAPI{t},
 		Webhooks:  &WebhooksAPI{t},
 		Billing:   &BillingAPI{t},
 		LiveCosm:  &LiveCosmAPI{t},

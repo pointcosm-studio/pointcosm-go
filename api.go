@@ -45,8 +45,30 @@ func (a *TrainAPI) GetProduct(ctx context.Context, productID string) (*PublicPro
 	return call[PublicProductOut](ctx, a.t, "train_products_retrieve", request{path: map[string]string{"id": productID}})
 }
 
-func (a *TrainAPI) CreateTask(ctx context.Context, in TaskCreateIn) (*TaskOut, error) {
-	return call[TaskOut](ctx, a.t, "train_tasks_create", request{body: in})
+// PreflightInput checks local file metadata and estimates green-point charges against a product
+// without uploading files or freezing balance.
+func (a *TrainAPI) PreflightInput(ctx context.Context, productID string, in InputPreflightIn) (*InputPreflightOut, error) {
+	return call[InputPreflightOut](ctx, a.t, "train_products_input_preflight", request{
+		path: map[string]string{"product_id": productID},
+		body: in,
+	})
+}
+
+// CreateTask creates a training task. It freezes green points and is never retried automatically.
+// Optionally pass one idempotencyKey (16 to 128 characters of [A-Za-z0-9_-]) to replay the same
+// request without freezing points a second time; omit it or pass "" to send none.
+func (a *TrainAPI) CreateTask(ctx context.Context, in TaskCreateIn, idempotencyKey ...string) (*TaskOut, error) {
+	if len(idempotencyKey) > 1 {
+		return nil, &ConfigurationError{Message: "at most one idempotencyKey is allowed"}
+	}
+	var key string
+	if len(idempotencyKey) == 1 {
+		key = idempotencyKey[0]
+	}
+	return call[TaskOut](ctx, a.t, "train_tasks_create", request{
+		body:    in,
+		headers: map[string]string{"Idempotency-Key": key},
+	})
 }
 
 // ListTasksParams filters and pages a task list.
@@ -133,23 +155,143 @@ func (a *StorageAPI) DeleteAsset(ctx context.Context, assetID string) error {
 	return callVoid(ctx, a.t, "storage_assets_delete", request{path: map[string]string{"id": assetID}})
 }
 
-// WebhooksAPI covers the webhook configuration and signing-secret rotation.
+// SpacesAPI covers read-only 3D spaces, quota, share summary and temporary access tickets.
+//
+// Preview: it may change in a minor release.
+type SpacesAPI struct{ t *transport }
+
+func (a *SpacesAPI) GetQuota(ctx context.Context) (*SpaceQuotaOut, error) {
+	return call[SpaceQuotaOut](ctx, a.t, "spaces_quota_retrieve", request{})
+}
+
+// ListSpacesParams filters and pages a 3D space list.
+type ListSpacesParams struct {
+	OriginKind   string
+	Status       string
+	Shared       *bool
+	SourceTaskID string
+	Q            string
+	PageParams
+}
+
+func (a *SpacesAPI) ListSpaces(ctx context.Context, params ListSpacesParams) (*SpacePageOut, error) {
+	query := params.query()
+	setIf(query, "origin_kind", params.OriginKind)
+	setIf(query, "status", params.Status)
+	if params.Shared != nil {
+		query.Set("shared", strconv.FormatBool(*params.Shared))
+	}
+	setIf(query, "source_task_id", params.SourceTaskID)
+	setIf(query, "q", params.Q)
+	return call[SpacePageOut](ctx, a.t, "spaces_list", request{query: query})
+}
+
+func (a *SpacesAPI) GetSpace(ctx context.Context, spaceID string) (*SpaceOut, error) {
+	return call[SpaceOut](ctx, a.t, "spaces_retrieve", request{path: map[string]string{"space_id": spaceID}})
+}
+
+// CreateAccessTicket issues short-lived signed scene and optional download URLs for a space.
+// It is never retried automatically.
+func (a *SpacesAPI) CreateAccessTicket(ctx context.Context, spaceID string, in SpaceAccessTicketIn) (*SpaceAccessTicketOut, error) {
+	return call[SpaceAccessTicketOut](ctx, a.t, "spaces_access_ticket_create", request{
+		path: map[string]string{"space_id": spaceID},
+		body: in,
+	})
+}
+
+func (a *SpacesAPI) GetShare(ctx context.Context, spaceID string) (*SpaceShareOut, error) {
+	return call[SpaceShareOut](ctx, a.t, "spaces_share_retrieve", request{path: map[string]string{"space_id": spaceID}})
+}
+
+// WebhooksAPI covers multi-endpoint webhook management, secret rotation and delivery logs.
 type WebhooksAPI struct{ t *transport }
 
-func (a *WebhooksAPI) GetConfiguration(ctx context.Context) (*WebhookConfigurationOut, error) {
-	return call[WebhookConfigurationOut](ctx, a.t, "webhooks_configuration_retrieve", request{})
+func (a *WebhooksAPI) ListEventTypes(ctx context.Context) (*WebhookEventTypeListOut, error) {
+	return call[WebhookEventTypeListOut](ctx, a.t, "webhooks_event_types_list", request{})
 }
 
-func (a *WebhooksAPI) UpdateConfiguration(ctx context.Context, in WebhookConfigurationIn) (*WebhookMutationOut, error) {
-	return call[WebhookMutationOut](ctx, a.t, "webhooks_configuration_update", request{body: in})
+func (a *WebhooksAPI) ListEndpoints(ctx context.Context, page PageParams) (*WebhookEndpointPageOut, error) {
+	return call[WebhookEndpointPageOut](ctx, a.t, "webhooks_endpoints_list", request{query: page.query()})
 }
 
-func (a *WebhooksAPI) DisableConfiguration(ctx context.Context) (*WebhookConfigurationOut, error) {
-	return call[WebhookConfigurationOut](ctx, a.t, "webhooks_configuration_disable", request{})
+func (a *WebhooksAPI) CreateEndpoint(ctx context.Context, in WebhookEndpointCreateIn) (*WebhookEndpointCreatedOut, error) {
+	return call[WebhookEndpointCreatedOut](ctx, a.t, "webhooks_endpoints_create", request{body: in})
 }
 
-func (a *WebhooksAPI) RotateSecret(ctx context.Context) (*WebhookSecretRotationOut, error) {
-	return call[WebhookSecretRotationOut](ctx, a.t, "webhooks_secret_rotate", request{})
+func (a *WebhooksAPI) GetEndpoint(ctx context.Context, endpointID string) (*WebhookEndpointOut, error) {
+	return call[WebhookEndpointOut](ctx, a.t, "webhooks_endpoints_retrieve", request{path: map[string]string{"endpoint_id": endpointID}})
+}
+
+func (a *WebhooksAPI) UpdateEndpoint(ctx context.Context, endpointID string, in WebhookEndpointUpdateIn) (*WebhookEndpointOut, error) {
+	return call[WebhookEndpointOut](ctx, a.t, "webhooks_endpoints_update", request{
+		path: map[string]string{"endpoint_id": endpointID},
+		body: in,
+	})
+}
+
+func (a *WebhooksAPI) DeleteEndpoint(ctx context.Context, endpointID string) error {
+	return callVoid(ctx, a.t, "webhooks_endpoints_delete", request{path: map[string]string{"endpoint_id": endpointID}})
+}
+
+func (a *WebhooksAPI) PauseEndpoint(ctx context.Context, endpointID string) (*WebhookEndpointOut, error) {
+	return call[WebhookEndpointOut](ctx, a.t, "webhooks_endpoints_pause", request{path: map[string]string{"endpoint_id": endpointID}})
+}
+
+func (a *WebhooksAPI) ResumeEndpoint(ctx context.Context, endpointID string) (*WebhookEndpointOut, error) {
+	return call[WebhookEndpointOut](ctx, a.t, "webhooks_endpoints_resume", request{path: map[string]string{"endpoint_id": endpointID}})
+}
+
+func (a *WebhooksAPI) RotateSecret(ctx context.Context, endpointID string, in WebhookSecretRotateIn) (*WebhookSecretRotatedOut, error) {
+	return call[WebhookSecretRotatedOut](ctx, a.t, "webhooks_secrets_rotate", request{
+		path: map[string]string{"endpoint_id": endpointID},
+		body: in,
+	})
+}
+
+func (a *WebhooksAPI) RevokeSecret(ctx context.Context, endpointID string, version int64) (*WebhookEndpointOut, error) {
+	return call[WebhookEndpointOut](ctx, a.t, "webhooks_secrets_revoke", request{
+		path: map[string]string{"endpoint_id": endpointID, "version": strconv.FormatInt(version, 10)},
+	})
+}
+
+func (a *WebhooksAPI) TestEndpoint(ctx context.Context, endpointID string, in WebhookTestIn) (*WebhookTestOut, error) {
+	return call[WebhookTestOut](ctx, a.t, "webhooks_endpoints_test", request{
+		path: map[string]string{"endpoint_id": endpointID},
+		body: in,
+	})
+}
+
+func (a *WebhooksAPI) ReplayEndpoint(ctx context.Context, endpointID string, in WebhookEndpointReplayIn) (*WebhookReplayBatchOut, error) {
+	return call[WebhookReplayBatchOut](ctx, a.t, "webhooks_endpoints_replay", request{
+		path: map[string]string{"endpoint_id": endpointID},
+		body: in,
+	})
+}
+
+// ListWebhookDeliveriesParams filters and pages webhook delivery logs.
+type ListWebhookDeliveriesParams struct {
+	EndpointID string
+	Status     WebhookDeliveryStatus
+	EventType  string
+	Trigger    WebhookDeliveryTrigger
+	PageParams
+}
+
+func (a *WebhooksAPI) ListDeliveries(ctx context.Context, params ListWebhookDeliveriesParams) (*WebhookDeliveryPageOut, error) {
+	query := params.query()
+	setIf(query, "endpoint_id", params.EndpointID)
+	setIf(query, "status", string(params.Status))
+	setIf(query, "event_type", params.EventType)
+	setIf(query, "trigger", string(params.Trigger))
+	return call[WebhookDeliveryPageOut](ctx, a.t, "webhooks_deliveries_list", request{query: query})
+}
+
+func (a *WebhooksAPI) GetDelivery(ctx context.Context, deliveryID string) (*WebhookDeliveryDetailOut, error) {
+	return call[WebhookDeliveryDetailOut](ctx, a.t, "webhooks_deliveries_retrieve", request{path: map[string]string{"delivery_id": deliveryID}})
+}
+
+func (a *WebhooksAPI) ReplayDelivery(ctx context.Context, deliveryID string) (*WebhookDeliveryOut, error) {
+	return call[WebhookDeliveryOut](ctx, a.t, "webhooks_deliveries_replay", request{path: map[string]string{"delivery_id": deliveryID}})
 }
 
 // BillingAPI covers the green-point account, and ledger (read-only).
@@ -163,7 +305,7 @@ func (a *BillingAPI) ListGreenPointLedger(ctx context.Context, page PageParams) 
 	return call[GreenPointCustomerLedgerPage](ctx, a.t, "billing_green_points_ledger_list", request{query: page.query()})
 }
 
-// LiveCosmAPI covers LiveCosm scenes and rooms.
+// LiveCosmAPI covers LiveCosm streaming rooms backed by 3D spaces.
 //
 // Preview: it may change in a minor release.
 type LiveCosmAPI struct{ t *transport }
@@ -172,23 +314,8 @@ func (a *LiveCosmAPI) GetConfig(ctx context.Context) (*StreamConfigOut, error) {
 	return call[StreamConfigOut](ctx, a.t, "stream_config_get", request{})
 }
 
-func (a *LiveCosmAPI) ListScenes(ctx context.Context, page PageParams) (*StreamModelPage, error) {
-	return call[StreamModelPage](ctx, a.t, "stream_models_list", request{query: page.query()})
-}
-
-// RegisterScene registers a training output as a scene. Take AssetID and Key from an
-// artifact whose StreamRegisterable is true, and Source from the artifact list's PipelineCode.
-// Registration is asynchronous: wait for Status "ready" before opening a room.
-func (a *LiveCosmAPI) RegisterScene(ctx context.Context, in StreamModelRegisterIn) (*StreamModelOut, error) {
-	return call[StreamModelOut](ctx, a.t, "stream_models_register", request{body: in})
-}
-
-func (a *LiveCosmAPI) RevokeScene(ctx context.Context, sceneID string) error {
-	return callVoid(ctx, a.t, "stream_models_revoke", request{path: map[string]string{"model_id": sceneID}})
-}
-
-// CreateRoom buys and creates a room. It spends green points and is never retried
-// automatically. Pass the same idempotencyKey (16 to 128 characters of [A-Za-z0-9_-]) to
+// CreateRoom buys and creates a room for a ready SpaceID. It spends green points and is never
+// retried automatically. Pass the same idempotencyKey (16 to 128 characters of [A-Za-z0-9_-]) to
 // repeat it without a second charge; pass "" to send none.
 func (a *LiveCosmAPI) CreateRoom(ctx context.Context, in StreamSessionCreateIn, idempotencyKey string) (*StreamSessionOut, error) {
 	return call[StreamSessionOut](ctx, a.t, "stream_sessions_create", request{

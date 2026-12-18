@@ -78,3 +78,24 @@ func ExampleLiveCosmAPI_CreateRoom() {
 	}
 	fmt.Println(room.ID, room.Status)
 }
+
+func ExampleSpacesAPI_CreateFileDownloadURL() {
+	client, _ := pointcosm.New(os.Getenv("POINTCOSM_TOKEN"), pointcosm.Options{BaseURL: "https://api.pointcosm.cn"})
+	ctx := context.Background()
+
+	task, err := client.Train.GetTask(ctx, os.Getenv("TASK_ID"))
+	if err != nil || task.SpaceID == nil {
+		return
+	}
+	files, err := client.Spaces.ListFiles(ctx, *task.SpaceID)
+	if err != nil || len(files.Items) == 0 {
+		return
+	}
+	download, err := client.Spaces.CreateFileDownloadURL(ctx, *task.SpaceID, pointcosm.SpaceFileDownloadIn{
+		Role: pointcosm.Ptr(files.Items[0].Role),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(download.FileName, download.URL.Reveal())
+}

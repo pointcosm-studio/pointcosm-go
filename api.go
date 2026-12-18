@@ -34,7 +34,7 @@ func setIf(query url.Values, name, value string) url.Values {
 	return query
 }
 
-// TrainAPI covers products, training tasks and their output files.
+// TrainAPI covers products, preflight checks and training tasks.
 type TrainAPI struct{ t *transport }
 
 func (a *TrainAPI) ListProducts(ctx context.Context, page PageParams) (*PublicProductListOut, error) {
@@ -100,14 +100,6 @@ func (a *TrainAPI) DeleteTask(ctx context.Context, taskID string) error {
 	return callVoid(ctx, a.t, "train_tasks_delete", request{path: map[string]string{"id": taskID}})
 }
 
-func (a *TrainAPI) ListArtifacts(ctx context.Context, taskID string, page PageParams) (*ArtifactListOut, error) {
-	return call[ArtifactListOut](ctx, a.t, "train_artifacts_list", request{path: map[string]string{"id": taskID}, query: page.query()})
-}
-
-func (a *TrainAPI) CreateArtifactDownloadURL(ctx context.Context, taskID, artifactID string) (*ArtifactDownloadOut, error) {
-	return call[ArtifactDownloadOut](ctx, a.t, "train_artifacts_create_download_url", request{path: map[string]string{"id": taskID, "artifact_id": artifactID}})
-}
-
 // StorageAPI covers input assets. Creation is direct-upload only.
 type StorageAPI struct{ t *transport }
 
@@ -155,7 +147,7 @@ func (a *StorageAPI) DeleteAsset(ctx context.Context, assetID string) error {
 	return callVoid(ctx, a.t, "storage_assets_delete", request{path: map[string]string{"id": assetID}})
 }
 
-// SpacesAPI covers read-only 3D spaces, quota, share summary and temporary access tickets.
+// SpacesAPI covers read-only 3D spaces, deliverable files, quota, share summary and temporary access tickets.
 //
 // Preview: it may change in a minor release.
 type SpacesAPI struct{ t *transport }
@@ -188,6 +180,19 @@ func (a *SpacesAPI) ListSpaces(ctx context.Context, params ListSpacesParams) (*S
 
 func (a *SpacesAPI) GetSpace(ctx context.Context, spaceID string) (*SpaceOut, error) {
 	return call[SpaceOut](ctx, a.t, "spaces_retrieve", request{path: map[string]string{"space_id": spaceID}})
+}
+
+func (a *SpacesAPI) ListFiles(ctx context.Context, spaceID string) (*SpaceFileListOut, error) {
+	return call[SpaceFileListOut](ctx, a.t, "spaces_files_list", request{path: map[string]string{"space_id": spaceID}})
+}
+
+// CreateFileDownloadURL issues a short-lived signed attachment download URL for a space file.
+// It is never retried automatically.
+func (a *SpacesAPI) CreateFileDownloadURL(ctx context.Context, spaceID string, in SpaceFileDownloadIn) (*SpaceFileDownloadOut, error) {
+	return call[SpaceFileDownloadOut](ctx, a.t, "spaces_files_create_download_url", request{
+		path: map[string]string{"space_id": spaceID},
+		body: in,
+	})
 }
 
 // CreateAccessTicket issues short-lived signed scene and optional download URLs for a space.

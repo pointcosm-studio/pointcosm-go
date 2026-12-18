@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0 - Unreleased
+
+- Refresh to contract bundle `0.19.0` (`pointcosm-sdk-contracts` revision
+  `df1f2cd60a7fd5fd073c58bbe28285b81cea311f`), with 50 operations (Train Customer API 0.16.0).
+- **Breaking:** Legacy task artifact methods (`Train.ListArtifacts`,
+  `Train.CreateArtifactDownloadURL`) and `ArtifactOut`, `ArtifactListOut`, `ArtifactDownloadOut`
+  are removed. Locate a completed task's space via `TaskListItem.SpaceID` or
+  `TaskDetailOut.SpaceID` (or `Spaces.ListSpaces` with `SourceTaskID`), then list and download
+  `.pointcosm`, `.ply` and companion files via `Spaces.ListFiles` and
+  `Spaces.CreateFileDownloadURL`.
+- Add `Spaces.ListFiles(ctx, spaceID)` and `Spaces.CreateFileDownloadURL(ctx, spaceID, in)` with
+  `SpaceFileOut`, `SpaceFileListOut`, `SpaceFileDownloadIn`, and `SpaceFileDownloadOut` (wrapping
+  `SpaceFileDownloadOut.URL` as `Secret`).
+- Add `SpaceID` on `TaskListItem` and `TaskDetailOut`, and `CurrentVersionNo`, `SceneUp`,
+  `HasSourceSplat`, and `Files` on `SpaceOut`.
+
 ## 0.3.0 - Unreleased
 
 - Refresh to contract bundle `0.18.0` (`pointcosm-sdk-contracts` revision

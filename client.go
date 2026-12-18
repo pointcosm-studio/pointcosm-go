@@ -45,11 +45,11 @@ type Options struct {
 
 // Client is a PointCosm customer API client. It is safe for concurrent use.
 type Client struct {
-	// Train covers products, preflight checks, training tasks and their output files.
+	// Train covers products, preflight checks and training tasks.
 	Train *TrainAPI
 	// Storage covers input assets. Creation is direct-upload only.
 	Storage *StorageAPI
-	// Spaces covers read-only 3D spaces, quota, share summary and temporary access tickets.
+	// Spaces covers read-only 3D spaces, deliverable files, quota, share summary and temporary access tickets.
 	// Preview: it may change in a minor release.
 	Spaces *SpacesAPI
 	// Webhooks covers multi-endpoint webhook management, secret rotation and delivery logs.

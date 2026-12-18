@@ -17,10 +17,10 @@
     },
     {
       "contract_role": "customer",
-      "schema": "ArtifactDownloadOut",
+      "schema": "SpaceFileDownloadOut",
       "fields": ["url"],
       "handling": "secret",
-      "reason": "The signed artifact URL grants temporary download access."
+      "reason": "The signed space file URL grants temporary attachment download access."
     },
     {
       "contract_role": "customer",
